@@ -1,0 +1,1701 @@
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { initHeroCanvas } from './webgl/heroCanvas';
+import { initSpecsCanvas } from './webgl/specsCanvas';
+
+gsap.registerPlugin(ScrollTrigger);
+
+type ProductLine = 'carne-seca' | 'kool-aid';
+type PouchFlavorId = 'spicy-red' | 'classic' | 'verde';
+type JarFlavorId = 'cherry' | 'orange' | 'grape' | 'blue-raspberry';
+type PouchPackLabel = 'Single Pouch' | 'Duo Pack' | 'Party 4-Pack';
+type JarPackLabel = 'Single Jar' | '3-Jar Pack' | '6-Flavor Box';
+
+interface BagItem {
+  line: ProductLine;
+  flavorId: PouchFlavorId | JarFlavorId;
+  flavorName: string;
+  pack: string;
+  price: number;
+  qty: number;
+  thumb: string;
+}
+
+const BRAND_LOGO = '/assets/aistudio/antojos-locos-logo.png';
+const POUCH_DUO_IMG = '/assets/aistudio/carne-seca-duo.png';
+const JAR_COLLECTION_IMG =
+  '/assets/aistudio/Kool-Aid_Flavor_Jar_Collection-1_e18d3206.png';
+
+const POUCH_META: Record<
+  PouchFlavorId,
+  {
+    name: string;
+    dot: string;
+    src: string;
+    alt: string;
+    heat: string;
+  }
+> = {
+  'spicy-red': {
+    name: 'Spicy Red',
+    dot: '#D62822',
+    src: '/assets/aistudio/carne-seca-spicy-red.png',
+    alt: 'Antojos Locos Spicy Red Chile Carne Seca pouch',
+    heat: 'Bold red-chile heat',
+  },
+  classic: {
+    name: 'Classic Dark',
+    dot: '#7A2018',
+    src: '/assets/aistudio/carne-seca-classic.png',
+    alt: 'Antojos Locos Classic Dark spiced Carne Seca pouch',
+    heat: 'Smoky savory spice',
+  },
+  verde: {
+    name: 'Chile Verde',
+    dot: '#22A83B',
+    src: '/assets/aistudio/carne-seca-verde.png',
+    alt: 'Antojos Locos Chile Verde lime Carne Seca pouch',
+    heat: 'Zesty jalapeño lime',
+  },
+};
+
+const JAR_META: Record<
+  JarFlavorId,
+  {
+    name: string;
+    dot: string;
+    src: string;
+    alt: string;
+    yieldLabel: string;
+  }
+> = {
+  cherry: {
+    name: 'Cherry',
+    dot: '#D91E2A',
+    src: '/assets/aistudio/Kool-Aid_Cherry_Drink_Mix_Jar_ad089cf1.png',
+    alt: 'Kool-Aid Cherry Unsweetened Drink Mix Jar',
+    yieldLabel: 'Sweet & juicy · Ice cold',
+  },
+  orange: {
+    name: 'Orange',
+    dot: '#F96B00',
+    src: '/assets/aistudio/Kool-Aid_Orange_Unsweetened_Drink_Mix_Jar_7d90f429.png',
+    alt: 'Kool-Aid Orange Unsweetened Drink Mix Jar',
+    yieldLabel: 'Zesty citrus · Ice cold',
+  },
+  grape: {
+    name: 'Grape',
+    dot: '#7B1FA2',
+    src: '/assets/aistudio/Grape_Kool-Aid_Drink_Mix_Jar_6282220f.png',
+    alt: 'Kool-Aid Grape Unsweetened Drink Mix Jar',
+    yieldLabel: 'Bold grape · Ice cold',
+  },
+  'blue-raspberry': {
+    name: 'Blue Raspberry',
+    dot: '#0077E6',
+    src: '/assets/aistudio/Blue_Raspberry_Kool-Aid_Jar_clean.png',
+    alt: 'Kool-Aid Blue Raspberry Unsweetened Drink Mix Jar',
+    yieldLabel: 'Tart berry · Ice cold',
+  },
+};
+
+const POUCH_PACKS: {
+  pack: PouchPackLabel;
+  price: number;
+  scale: number;
+  isDuo?: boolean;
+}[] = [
+  { pack: 'Single Pouch', price: 14, scale: 0.94 },
+  { pack: 'Duo Pack', price: 26, scale: 1.0, isDuo: true },
+  { pack: 'Party 4-Pack', price: 48, scale: 1.05 },
+];
+
+const JAR_PACKS: {
+  pack: JarPackLabel;
+  price: number;
+  scale: number;
+  isCollection?: boolean;
+}[] = [
+  { pack: 'Single Jar', price: 5, scale: 0.94 },
+  { pack: '3-Jar Pack', price: 13, scale: 1.0 },
+  { pack: '6-Flavor Box', price: 24, scale: 1.04, isCollection: true },
+];
+
+const SHOWCASE_STAGES = [
+  {
+    src: POUCH_META['spicy-red'].src,
+    alt: POUCH_META['spicy-red'].alt,
+    title: 'Spicy Red Carne Seca',
+    sub: 'Our #1 handcrafted beef jerky coated in signature fiery red chile',
+    bg: 'radial-gradient(circle at 54% 40%, #c9201c 0%, #630c0b 54%, #1c0405 100%)',
+    isWide: false,
+  },
+  {
+    src: POUCH_META.verde.src,
+    alt: POUCH_META.verde.alt,
+    title: 'Chile Verde Pouches',
+    sub: 'Tangy jalapeño-lime crust sealed fresh in resealable matte pouches',
+    bg: 'radial-gradient(circle at 54% 40%, #24a840 0%, #0e521e 54%, #051c0a 100%)',
+    isWide: false,
+  },
+  {
+    src: JAR_META.cherry.src,
+    alt: JAR_META.cherry.alt,
+    title: 'Kool-Aid Pineapples',
+    sub: 'Ice-cold cherry, orange, grape & blue raspberry jars made to crave',
+    bg: 'radial-gradient(circle at 54% 40%, #d41c2c 0%, #6d0b16 54%, #1e0408 100%)',
+    isWide: false,
+  },
+  {
+    src: JAR_COLLECTION_IMG,
+    alt: 'Six-flavor Kool-Aid Pineapples jar collection',
+    title: 'The Full Jar Lineup',
+    sub: 'Cherry, Grape, Blue Raspberry, Orange, Strawberry Lemonade & Lemonade',
+    bg: 'radial-gradient(circle at 50% 42%, #2a2833 0%, #14131a 60%, #0a0a0e 100%)',
+    isWide: true,
+  },
+];
+
+const ROUTE_TO_SECTION: Record<string, string> = {
+  '/': 'hero',
+  '/carne-seca': 'hero',
+  '/kool-aid': 'hero',
+  '/showcase': 'showcase',
+  '/collection': 'craft',
+  '/shop': 'order',
+  '/contact': 'contact',
+};
+
+export default function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  // Flagship default: Carne Seca pouches first, Kool-Aid Jars 1 click away
+  const [activeLine, setActiveLine] = useState<ProductLine>('carne-seca');
+  const [pouchFlavor, setPouchFlavor] = useState<PouchFlavorId>('spicy-red');
+  const [pouchPack, setPouchPack] = useState<PouchPackLabel>('Single Pouch');
+  const [jarFlavor, setJarFlavor] = useState<JarFlavorId>('cherry');
+  const [jarPack, setJarPack] = useState<JarPackLabel>('3-Jar Pack');
+
+  const [activeStage, setActiveStage] = useState<number>(0);
+  const [captionBlur, setCaptionBlur] = useState<boolean>(false);
+  const [splitPct, setSplitPct] = useState<number>(50);
+  const [splitAnimate, setSplitAnimate] = useState<boolean>(false);
+  const [bag, setBag] = useState<BagItem[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [checkedOut, setCheckedOut] = useState<boolean>(false);
+
+  const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const specsCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const tiltWrapRef = useRef<HTMLDivElement | null>(null);
+  const shadowRef = useRef<HTMLDivElement | null>(null);
+  const showcaseRef = useRef<HTMLElement | null>(null);
+  const frameRefs = useRef<(HTMLElement | null)[]>([]);
+  const bentoGridRef = useRef<HTMLDivElement | null>(null);
+  const compWrapRef = useRef<HTMLDivElement | null>(null);
+  const lenisRef = useRef<InstanceType<typeof Lenis> | null>(null);
+  const isDraggingRef = useRef<boolean>(false);
+  const stageIdxRef = useRef<number>(0);
+  const stageTimerRef = useRef<number | null>(null);
+  const checkoutTimerRef = useRef<number | null>(null);
+
+  const activeFlavorAttr = activeLine === 'carne-seca' ? pouchFlavor : jarFlavor;
+
+  const scrollToSectionId = (sectionId: string, instant = false) => {
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    if (lenisRef.current && !instant) {
+      lenisRef.current.scrollTo(target, { offset: 0 });
+    } else {
+      target.scrollIntoView({ behavior: instant ? 'auto' : 'smooth' });
+    }
+  };
+
+  const navigateTo = (
+    e: { preventDefault: () => void },
+    path: string,
+    sectionId: string,
+    nextLine?: ProductLine
+  ) => {
+    e.preventDefault();
+    if (nextLine) {
+      setActiveLine(nextLine);
+    }
+    if (window.location.pathname !== path || window.location.hash) {
+      window.history.pushState({ sectionId, line: nextLine }, '', path);
+    }
+    scrollToSectionId(sectionId);
+  };
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-flavor', activeFlavorAttr);
+    document.documentElement.setAttribute('data-line', activeLine);
+  }, [activeFlavorAttr, activeLine]);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    const cleanupHeroGl = initHeroCanvas(heroCanvasRef.current);
+    const cleanupSpecsGl = initSpecsCanvas(specsCanvasRef.current);
+
+    let lenis: InstanceType<typeof Lenis> | null = null;
+    let lenisTicker: ((time: number) => void) | null = null;
+    if (!prefersReduced) {
+      lenis = new Lenis({
+        duration: 1.05,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
+      lenisRef.current = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+      lenisTicker = (time: number) => {
+        lenis?.raf(time * 1000);
+      };
+      gsap.ticker.add(lenisTicker);
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname || '/');
+    }
+
+    if (window.location.pathname === '/kool-aid') {
+      setActiveLine('kool-aid');
+    } else if (window.location.pathname === '/carne-seca') {
+      setActiveLine('carne-seca');
+    }
+
+    const initialSection = ROUTE_TO_SECTION[window.location.pathname];
+    if (initialSection && initialSection !== 'hero') {
+      window.setTimeout(() => scrollToSectionId(initialSection), 120);
+    }
+
+    const onPopState = () => {
+      if (window.location.pathname === '/kool-aid') {
+        setActiveLine('kool-aid');
+      } else if (window.location.pathname === '/carne-seca') {
+        setActiveLine('carne-seca');
+      }
+      const sec = ROUTE_TO_SECTION[window.location.pathname] || 'hero';
+      scrollToSectionId(sec);
+    };
+    window.addEventListener('popstate', onPopState);
+
+    let targetRotX = 0;
+    let targetRotY = 0;
+    let curRotX = 0;
+    let curRotY = 0;
+    let velX = 0;
+    let velY = 0;
+    let tiltTicker: (() => void) | null = null;
+
+    const heroStage = heroStageRef.current;
+    const onHeroMove = (e: PointerEvent) => {
+      if (!heroStage) return;
+      const rect = heroStage.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      targetRotY = nx * 14;
+      targetRotX = -ny * 10;
+    };
+    const onHeroLeave = () => {
+      targetRotX = 0;
+      targetRotY = 0;
+    };
+
+    if (heroStage && tiltWrapRef.current && !prefersReduced) {
+      heroStage.addEventListener('pointermove', onHeroMove);
+      heroStage.addEventListener('pointerleave', onHeroLeave);
+      tiltTicker = () => {
+        const ax = (targetRotX - curRotX) * 0.08;
+        const ay = (targetRotY - curRotY) * 0.08;
+        velX = (velX + ax) * 0.82;
+        velY = (velY + ay) * 0.82;
+        curRotX += velX;
+        curRotY += velY;
+        if (tiltWrapRef.current) {
+          tiltWrapRef.current.style.transform = `rotateX(${curRotX.toFixed(2)}deg) rotateY(${curRotY.toFixed(2)}deg)`;
+        }
+        if (shadowRef.current) {
+          shadowRef.current.style.transform = `translateX(${(-curRotY * 1.4).toFixed(1)}px) scale(${1 - Math.abs(curRotX) * 0.01})`;
+        }
+      };
+      gsap.ticker.add(tiltTicker);
+    }
+
+    const gsapCtx = gsap.context(() => {
+      if (prefersReduced) return;
+
+      const frames = frameRefs.current.filter(
+        (el): el is HTMLElement => el !== null
+      );
+      if (showcaseRef.current && frames.length === 4) {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: showcaseRef.current,
+            start: 'top top',
+            end: '+=280%',
+            pin: true,
+            scrub: 0.65,
+            onUpdate: (self: { progress: number }) => {
+              const t = self.progress * 3.5;
+              let nextIdx = 0;
+              if (t >= 3.07) nextIdx = 3;
+              else if (t >= 2.02) nextIdx = 2;
+              else if (t >= 0.97) nextIdx = 1;
+
+              if (nextIdx !== stageIdxRef.current) {
+                stageIdxRef.current = nextIdx;
+                setCaptionBlur(true);
+                if (stageTimerRef.current !== null) {
+                  window.clearTimeout(stageTimerRef.current);
+                }
+                stageTimerRef.current = window.setTimeout(() => {
+                  stageTimerRef.current = null;
+                  setActiveStage(nextIdx);
+                  setCaptionBlur(false);
+                }, 100);
+              }
+            },
+          },
+        });
+
+        const wipeStarts = [0.25, 1.3, 2.35];
+        frames.forEach((frame, i) => {
+          if (i === 0) return;
+          tl.fromTo(
+            frame,
+            { clipPath: 'inset(0 0 0 100%)' },
+            { clipPath: 'inset(0 0 0 0%)', ease: 'none', duration: 0.8 },
+            wipeStarts[i - 1]
+          );
+        });
+        tl.set({}, {}, 3.5);
+      }
+
+      if (bentoGridRef.current) {
+        gsap.from('.reveal-tile', {
+          y: 28,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: bentoGridRef.current,
+            start: 'top 82%',
+            once: true,
+          },
+        });
+      }
+    });
+
+    return () => {
+      if (stageTimerRef.current !== null) {
+        window.clearTimeout(stageTimerRef.current);
+        stageTimerRef.current = null;
+      }
+      if (checkoutTimerRef.current !== null) {
+        window.clearTimeout(checkoutTimerRef.current);
+        checkoutTimerRef.current = null;
+      }
+      cleanupHeroGl();
+      cleanupSpecsGl();
+      gsapCtx.revert();
+      if (tiltTicker) gsap.ticker.remove(tiltTicker);
+      if (lenisTicker) gsap.ticker.remove(lenisTicker);
+      lenis?.destroy();
+      lenisRef.current = null;
+      window.removeEventListener('popstate', onPopState);
+      heroStage?.removeEventListener('pointermove', onHeroMove);
+      heroStage?.removeEventListener('pointerleave', onHeroLeave);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && drawerOpen) {
+        setDrawerOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
+
+  const selectStage = (idx: number) => {
+    stageIdxRef.current = idx;
+    setCaptionBlur(true);
+    if (stageTimerRef.current !== null) {
+      window.clearTimeout(stageTimerRef.current);
+    }
+    stageTimerRef.current = window.setTimeout(() => {
+      stageTimerRef.current = null;
+      setActiveStage(idx);
+      setCaptionBlur(false);
+    }, 110);
+    frameRefs.current.forEach((frame, i) => {
+      if (!frame) return;
+      frame.style.clipPath =
+        i <= idx ? 'inset(0 0 0 0%)' : 'inset(0 0 0 100%)';
+    });
+  };
+
+  const updateSplit = (pct: number, animate: boolean) => {
+    const clamped = Math.max(0, Math.min(100, pct));
+    setSplitAnimate(animate);
+    setSplitPct(clamped);
+  };
+
+  const handleCompPointerDown = (e: {
+    currentTarget: HTMLDivElement;
+    pointerId: number;
+    clientX: number;
+  }) => {
+    isDraggingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    updateSplit(((e.clientX - rect.left) / rect.width) * 100, false);
+  };
+
+  const handleCompPointerMove = (e: {
+    currentTarget: HTMLDivElement;
+    clientX: number;
+  }) => {
+    if (!isDraggingRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    updateSplit(((e.clientX - rect.left) / rect.width) * 100, false);
+  };
+
+  const handleCompPointerUp = () => {
+    isDraggingRef.current = false;
+  };
+
+  const cancelPendingCheckout = () => {
+    if (checkoutTimerRef.current !== null) {
+      window.clearTimeout(checkoutTimerRef.current);
+      checkoutTimerRef.current = null;
+      setCheckedOut(false);
+    }
+  };
+
+  const activePouchPackMeta =
+    POUCH_PACKS.find((p) => p.pack === pouchPack) ?? POUCH_PACKS[0];
+  const activeJarPackMeta =
+    JAR_PACKS.find((p) => p.pack === jarPack) ?? JAR_PACKS[1];
+
+  const isPouchLine = activeLine === 'carne-seca';
+  const currentPrice = isPouchLine
+    ? activePouchPackMeta.price
+    : activeJarPackMeta.price;
+  const currentScale = isPouchLine
+    ? activePouchPackMeta.scale
+    : activeJarPackMeta.scale;
+
+  const isWidePreview = isPouchLine
+    ? Boolean(activePouchPackMeta.isDuo)
+    : Boolean(activeJarPackMeta.isCollection);
+
+  const activeHeroImg = isPouchLine
+    ? POUCH_META[pouchFlavor].src
+    : JAR_META[jarFlavor].src;
+  const activeHeroAlt = isPouchLine
+    ? POUCH_META[pouchFlavor].alt
+    : JAR_META[jarFlavor].alt;
+
+  const activeOrderImg = isPouchLine
+    ? activePouchPackMeta.isDuo
+      ? POUCH_DUO_IMG
+      : POUCH_META[pouchFlavor].src
+    : activeJarPackMeta.isCollection
+      ? JAR_COLLECTION_IMG
+      : JAR_META[jarFlavor].src;
+
+  const activeOrderAlt = isPouchLine
+    ? activePouchPackMeta.isDuo
+      ? 'Antojos Locos Carne Seca Duo Pack'
+      : POUCH_META[pouchFlavor].alt
+    : activeJarPackMeta.isCollection
+      ? 'Kool-Aid 6-Flavor Jar Box'
+      : JAR_META[jarFlavor].alt;
+
+  const addToBag = () => {
+    cancelPendingCheckout();
+    const newItem: BagItem = isPouchLine
+      ? {
+          line: 'carne-seca',
+          flavorId: pouchFlavor,
+          flavorName: activePouchPackMeta.isDuo
+            ? 'Classic Dark + Chile Verde'
+            : POUCH_META[pouchFlavor].name,
+          pack: pouchPack,
+          price: activePouchPackMeta.price,
+          qty: 1,
+          thumb: activePouchPackMeta.isDuo
+            ? POUCH_DUO_IMG
+            : POUCH_META[pouchFlavor].src,
+        }
+      : {
+          line: 'kool-aid',
+          flavorId: jarFlavor,
+          flavorName: activeJarPackMeta.isCollection
+            ? 'All 6 Flavors'
+            : JAR_META[jarFlavor].name,
+          pack: jarPack,
+          price: activeJarPackMeta.price,
+          qty: 1,
+          thumb: activeJarPackMeta.isCollection
+            ? JAR_COLLECTION_IMG
+            : JAR_META[jarFlavor].src,
+        };
+
+    setBag((prev) => {
+      const idx = prev.findIndex(
+        (item) =>
+          item.line === newItem.line &&
+          item.flavorId === newItem.flavorId &&
+          item.pack === newItem.pack
+      );
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
+        return next;
+      }
+      return [...prev, newItem];
+    });
+    setDrawerOpen(true);
+  };
+
+  const updateBagQty = (idx: number, delta: number) => {
+    cancelPendingCheckout();
+    setBag((prev) => {
+      const next = [...prev];
+      const updatedQty = next[idx].qty + delta;
+      if (updatedQty <= 0) {
+        next.splice(idx, 1);
+      } else {
+        next[idx] = { ...next[idx], qty: updatedQty };
+      }
+      return next;
+    });
+  };
+
+  const handleCheckout = () => {
+    if (checkedOut) return;
+    if (checkoutTimerRef.current !== null) {
+      window.clearTimeout(checkoutTimerRef.current);
+    }
+    setCheckedOut(true);
+    checkoutTimerRef.current = window.setTimeout(() => {
+      checkoutTimerRef.current = null;
+      setBag([]);
+      setCheckedOut(false);
+      setDrawerOpen(false);
+    }, 1100);
+  };
+
+  const totalQty = bag.reduce((sum, item) => sum + item.qty, 0);
+  const totalPrice = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+  return (
+    <>
+      <div className="grain-overlay" aria-hidden="true" />
+
+      <header className="site-header" id="site-header">
+        <div className="container header-inner">
+          <a
+            href="/"
+            className="brand-lockup"
+            aria-label="Antojos Locos Home"
+            onClick={(e) => navigateTo(e, '/', 'hero')}
+          >
+            <img
+              src={BRAND_LOGO}
+              alt="Antojos Locos"
+              className="brand-logo-img"
+              width={48}
+              height={52}
+            />
+          </a>
+
+          <nav className="header-nav" aria-label="Primary">
+            <a
+              href="/carne-seca"
+              className={`nav-link${isPouchLine ? ' is-active' : ''}`}
+              onClick={(e) => navigateTo(e, '/carne-seca', 'hero', 'carne-seca')}
+            >
+              Carne Seca
+            </a>
+            <a
+              href="/kool-aid"
+              className={`nav-link${!isPouchLine ? ' is-active' : ''}`}
+              onClick={(e) => navigateTo(e, '/kool-aid', 'hero', 'kool-aid')}
+            >
+              Kool-Aid Jars
+            </a>
+            <a
+              href="/collection"
+              className="nav-link"
+              onClick={(e) => navigateTo(e, '/collection', 'craft')}
+            >
+              Collection
+            </a>
+            <a
+              href="/shop"
+              className="nav-link"
+              onClick={(e) => navigateTo(e, '/shop', 'order')}
+            >
+              Shop
+            </a>
+            <button
+              type="button"
+              className="icon-btn theme-toggle"
+              id="theme-toggle"
+              aria-label="Toggle color theme"
+              title="Switch light or dark theme"
+              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            >
+              <svg
+                id="theme-icon-sun"
+                width="19"
+                height="19"
+                viewBox="0 0 256 256"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="128" cy="128" r="56" stroke="currentColor" strokeWidth="18" />
+                <line x1="128" y1="24" x2="128" y2="44" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="128" y1="212" x2="128" y2="232" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="24" y1="128" x2="44" y2="128" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="212" y1="128" x2="232" y2="128" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="54" y1="54" x2="68" y2="68" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="188" y1="188" x2="202" y2="202" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="54" y1="202" x2="68" y2="188" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+                <line x1="188" y1="68" x2="202" y2="54" stroke="currentColor" strokeWidth="18" strokeLinecap="round" />
+              </svg>
+              <svg
+                id="theme-icon-moon"
+                width="19"
+                height="19"
+                viewBox="0 0 256 256"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M210.69 158.18A96.78 96.78 0 0 1 192 160 96.11 96.11 0 0 1 96 64a96.78 96.78 0 0 1 1.82-18.69A96.04 96.04 0 1 0 210.69 158.18Z"
+                  stroke="currentColor"
+                  strokeWidth="18"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="icon-btn bag-trigger"
+              id="bag-trigger"
+              aria-label="Open order bag"
+              onClick={() => setDrawerOpen(true)}
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 256 256"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="32"
+                  y="72"
+                  width="192"
+                  height="144"
+                  rx="16"
+                  stroke="currentColor"
+                  strokeWidth="18"
+                />
+                <path
+                  d="M88 72V64a40 40 0 0 1 80 0v8"
+                  stroke="currentColor"
+                  strokeWidth="18"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="bag-count" id="bag-count">
+                {totalQty}
+              </span>
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        {/* SECTION 1: Smart Dual-Line Hero (Carne Seca Pouches Lead + Kool-Aid Jars 1-Click Switch) */}
+        <section id="hero" className="hero">
+          <canvas
+            ref={heroCanvasRef}
+            id="hero-gl-canvas"
+            className="hero-canvas"
+            aria-hidden="true"
+          />
+
+          <div className="container hero-grid">
+            <div className="hero-copy">
+              <div
+                className="line-switcher"
+                role="tablist"
+                aria-label="Choose product line"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isPouchLine}
+                  className={`line-tab${isPouchLine ? ' is-active' : ''}`}
+                  onClick={() => setActiveLine('carne-seca')}
+                >
+                  Carne Seca Pouches
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isPouchLine}
+                  className={`line-tab${!isPouchLine ? ' is-active' : ''}`}
+                  onClick={() => setActiveLine('kool-aid')}
+                >
+                  Kool-Aid Jars
+                </button>
+              </div>
+
+              <h1 className="hero-title">
+                {isPouchLine
+                  ? 'Handcrafted Carne Seca.'
+                  : 'Sweet. Juicy. Ice cold.'}
+              </h1>
+              <p className="hero-sub">
+                {isPouchLine
+                  ? 'Small-batch spiced beef jerky sealed fresh in Hollister, California — fiery Spicy Red, smoky Classic Dark, and zesty Chile Verde.'
+                  : '9 delicious flavors of Kool-Aid Pineapples made to crave in Hollister, California. Real flavor, real good, real Kool-Aid.'}
+              </p>
+
+              <div className="hero-actions">
+                <a
+                  href="/shop"
+                  className="btn btn-primary magnetic-btn"
+                  onClick={(e) => navigateTo(e, '/shop', 'order')}
+                >
+                  {isPouchLine ? 'Shop Carne Seca' : 'Shop Kool-Aid Jars'}
+                </a>
+                <a
+                  href="/showcase"
+                  className="btn btn-ghost"
+                  onClick={(e) => navigateTo(e, '/showcase', 'showcase')}
+                >
+                  Explore Both
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 256 256"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="64"
+                      y1="64"
+                      x2="192"
+                      y2="192"
+                      stroke="currentColor"
+                      strokeWidth="20"
+                      strokeLinecap="round"
+                    />
+                    <polyline
+                      points="88 192 192 192 192 88"
+                      stroke="currentColor"
+                      strokeWidth="20"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <div className="hero-stage" ref={heroStageRef} id="hero-stage">
+              <div
+                className="flask-tilt-wrap"
+                ref={tiltWrapRef}
+                id="flask-tilt-wrap"
+              >
+                <img
+                  src={activeHeroImg}
+                  alt={activeHeroAlt}
+                  className="flask-hero-img"
+                  id="hero-flask-img"
+                  data-flavor={activeFlavorAttr}
+                  width={900}
+                  height={1200}
+                />
+              </div>
+              <div className="flask-shadow" ref={shadowRef} aria-hidden="true" />
+
+              {isPouchLine ? (
+                <div
+                  className="hero-swatches"
+                  role="radiogroup"
+                  aria-label="Select Carne Seca pouch flavor"
+                >
+                  {(Object.keys(POUCH_META) as PouchFlavorId[]).map((key) => {
+                    const meta = POUCH_META[key];
+                    const isActive = pouchFlavor === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="radio"
+                        className={`swatch-btn${isActive ? ' is-active' : ''}`}
+                        aria-checked={isActive}
+                        aria-label={`${meta.name} Carne Seca`}
+                        onClick={() => setPouchFlavor(key)}
+                      >
+                        <span
+                          className="swatch-dot"
+                          style={{ background: meta.dot }}
+                        />
+                        <span className="swatch-label">{meta.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div
+                  className="hero-swatches"
+                  role="radiogroup"
+                  aria-label="Select Kool-Aid jar flavor"
+                >
+                  {(Object.keys(JAR_META) as JarFlavorId[]).map((key) => {
+                    const meta = JAR_META[key];
+                    const isActive = jarFlavor === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="radio"
+                        className={`swatch-btn${isActive ? ' is-active' : ''}`}
+                        aria-checked={isActive}
+                        aria-label={`${meta.name} Kool-Aid Jar`}
+                        onClick={() => setJarFlavor(key)}
+                      >
+                        <span
+                          className="swatch-dot"
+                          style={{ background: meta.dot }}
+                        />
+                        <span className="swatch-label">{meta.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2: Pinned 4-Stage Dual Showcase (Pouches First, Jars Preserved) */}
+        <section id="showcase" ref={showcaseRef} className="showcase-pin">
+          <div className="showcase-viewport" id="showcase-viewport">
+            <div className="showcase-frames" id="showcase-frames">
+              {SHOWCASE_STAGES.map((stage, i) => (
+                <figure
+                  key={stage.src}
+                  ref={(el: HTMLElement | null) => {
+                    frameRefs.current[i] = el;
+                  }}
+                  className={`showcase-frame${i === 0 ? ' is-active' : ''}`}
+                  style={{ background: stage.bg }}
+                  data-index={i}
+                >
+                  <img
+                    src={stage.src}
+                    alt={stage.alt}
+                    className={`showcase-img${stage.isWide ? ' is-wide' : ''}`}
+                  />
+                </figure>
+              ))}
+            </div>
+
+            <div className="showcase-hud">
+              <div
+                className={`showcase-caption${captionBlur ? ' is-blurring' : ''}`}
+                id="showcase-caption"
+              >
+                <h2 className="caption-title" id="caption-title">
+                  {SHOWCASE_STAGES[activeStage].title}
+                </h2>
+                <p className="caption-sub" id="caption-sub">
+                  {SHOWCASE_STAGES[activeStage].sub}
+                </p>
+              </div>
+
+              <div
+                className="showcase-dots"
+                role="tablist"
+                aria-label="Showcase products"
+              >
+                {SHOWCASE_STAGES.map((stage, i) => (
+                  <button
+                    key={stage.title}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeStage === i}
+                    className={`stage-dot${activeStage === i ? ' is-active' : ''}`}
+                    aria-label={stage.title}
+                    onClick={() => selectStage(i)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: Dual Interactive Flavor Comparison Slider (Pouches OR Jars) */}
+        <section id="thermal" className="thermal-section">
+          <div className="container thermal-grid">
+            <div
+              className="comparison-wrap"
+              ref={compWrapRef}
+              id="comparison-wrap"
+              onPointerDown={handleCompPointerDown}
+              onPointerMove={handleCompPointerMove}
+              onPointerUp={handleCompPointerUp}
+              onPointerCancel={handleCompPointerUp}
+            >
+              <div
+                className={`comparison-layer ${
+                  isPouchLine ? 'comparison-pouch-right' : 'comparison-hot'
+                }`}
+              >
+                <img
+                  src={
+                    isPouchLine
+                      ? POUCH_META['spicy-red'].src
+                      : JAR_META.orange.src
+                  }
+                  alt={
+                    isPouchLine
+                      ? POUCH_META['spicy-red'].alt
+                      : JAR_META.orange.alt
+                  }
+                  className="comparison-img"
+                />
+              </div>
+
+              <div
+                className={`comparison-layer ${
+                  isPouchLine ? 'comparison-pouch-left' : 'comparison-cold'
+                }`}
+                id="comparison-cold"
+                style={{
+                  clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
+                  transition: splitAnimate
+                    ? 'clip-path 380ms var(--ease-out)'
+                    : 'none',
+                }}
+              >
+                <img
+                  src={
+                    isPouchLine
+                      ? POUCH_META.verde.src
+                      : JAR_META['blue-raspberry'].src
+                  }
+                  alt={
+                    isPouchLine
+                      ? POUCH_META.verde.alt
+                      : JAR_META['blue-raspberry'].alt
+                  }
+                  className="comparison-img"
+                />
+              </div>
+
+              <div
+                className={`comparison-handle${
+                  splitPct <= 2 || splitPct >= 98 ? ' is-edge' : ''
+                }`}
+                id="comparison-handle"
+                role="slider"
+                tabIndex={0}
+                aria-label={
+                  isPouchLine
+                    ? 'Compare Chile Verde and Spicy Red Carne Seca pouches'
+                    : 'Compare Blue Raspberry and Orange Kool-Aid jars'
+                }
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(splitPct)}
+                style={{
+                  left: `clamp(22px, ${splitPct}%, calc(100% - 22px))`,
+                  transition: splitAnimate
+                    ? 'left 380ms var(--ease-out)'
+                    : 'none',
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft') updateSplit(splitPct - 8, true);
+                  if (e.key === 'ArrowRight') updateSplit(splitPct + 8, true);
+                }}
+              >
+                <div className="handle-line" />
+                <div className="handle-knob">
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 256 256"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <polyline
+                      points="176 144 208 176 176 208"
+                      stroke="currentColor"
+                      strokeWidth="20"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <line
+                      x1="48"
+                      y1="176"
+                      x2="208"
+                      y2="176"
+                      stroke="currentColor"
+                      strokeWidth="20"
+                      strokeLinecap="round"
+                    />
+                    <polyline
+                      points="80 112 48 80 80 48"
+                      stroke="currentColor"
+                      strokeWidth="20"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <line
+                      x1="208"
+                      y1="80"
+                      x2="48"
+                      y2="80"
+                      stroke="currentColor"
+                      strokeWidth="20"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div className="thermal-copy">
+              <div
+                className="line-switcher line-switcher-compact"
+                role="tablist"
+                aria-label="Compare product line"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isPouchLine}
+                  className={`line-tab${isPouchLine ? ' is-active' : ''}`}
+                  onClick={() => setActiveLine('carne-seca')}
+                >
+                  Pouches
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isPouchLine}
+                  className={`line-tab${!isPouchLine ? ' is-active' : ''}`}
+                  onClick={() => setActiveLine('kool-aid')}
+                >
+                  Jars
+                </button>
+              </div>
+
+              <h2 className="section-title">
+                {isPouchLine
+                  ? 'Zesty verde or fiery red.'
+                  : 'Cool berry or zesty citrus.'}
+              </h2>
+              <p className="section-sub">
+                {isPouchLine
+                  ? 'Slide to compare our two boldest Carne Seca recipes — tangy jalapeño-lime Verde and signature Spicy Red chile, sealed fresh in every pouch.'
+                  : 'Slide between ice-cold Blue Raspberry and sunlit Orange Kool-Aid Pineapples — sweet, juicy, and made to crave.'}
+              </p>
+
+              <div
+                className="segmented-control"
+                role="tablist"
+                aria-label="Flavor comparison"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  className={`seg-btn${splitPct >= 98 ? ' is-active' : ''}`}
+                  aria-selected={splitPct >= 98}
+                  onClick={() => updateSplit(100, true)}
+                >
+                  {isPouchLine ? 'Chile Verde' : 'Blue Raspberry'}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className={`seg-btn${splitPct <= 2 ? ' is-active' : ''}`}
+                  aria-selected={splitPct <= 2}
+                  onClick={() => updateSplit(0, true)}
+                >
+                  {isPouchLine ? 'Spicy Red' : 'Sunburst Orange'}
+                </button>
+              </div>
+
+              <div className="thermal-metrics">
+                <div className="metric-item">
+                  <span className="metric-value">
+                    {isPouchLine ? '100%' : '9'}
+                  </span>
+                  <span className="metric-label">
+                    {isPouchLine ? 'Hand-seasoned beef' : 'Signature jar flavors'}
+                  </span>
+                </div>
+                <div className="metric-item">
+                  <span className="metric-value">
+                    {isPouchLine ? '3' : 'Ice Cold'}
+                  </span>
+                  <span className="metric-label">
+                    {isPouchLine ? 'Signature spices' : 'Served fresh daily'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: Asymmetric 3-Tile Editorial Bento Showcasing BOTH Lines */}
+        <section id="craft" className="bento-section">
+          <div className="container">
+            <div className="section-header-stack">
+              <h2 className="section-title">Two signature cravings.</h2>
+            </div>
+
+            <div className="bento-grid" ref={bentoGridRef}>
+              <article
+                className="bento-tile bento-tall reveal-tile"
+                onClick={(e) => navigateTo(e, '/shop', 'order', 'carne-seca')}
+              >
+                <img
+                  src={POUCH_DUO_IMG}
+                  alt="Antojos Locos Carne Seca Duo Pack featuring Classic Dark and Chile Verde pouches"
+                  className="bento-img"
+                />
+                <div className="bento-footer">
+                  <h3 className="bento-title">Carne Seca Pouches</h3>
+                  <p className="bento-sub">
+                    Flagship small-batch jerky — Spicy Red, Classic Dark &amp;
+                    Chile Verde
+                  </p>
+                </div>
+              </article>
+
+              <article
+                className="bento-tile bento-top reveal-tile"
+                onClick={(e) => navigateTo(e, '/shop', 'order', 'kool-aid')}
+              >
+                <img
+                  src={JAR_COLLECTION_IMG}
+                  alt="Six-flavor Kool-Aid Pineapples jar collection"
+                  className="bento-img"
+                />
+                <div className="bento-footer">
+                  <h3 className="bento-title">Kool-Aid Pineapples Jars</h3>
+                  <p className="bento-sub">
+                    Sweet, juicy, ice-cold jars in 9 flavors made to crave
+                  </p>
+                </div>
+              </article>
+
+              <article className="bento-tile bento-bottom reveal-tile">
+                <canvas
+                  ref={specsCanvasRef}
+                  id="specs-gl-canvas"
+                  className="specs-canvas"
+                  aria-hidden="true"
+                />
+                <div className="bento-footer bento-footer-specs">
+                  <div>
+                    <h3 className="bento-title">
+                      {isPouchLine ? 'Resealable Pouch' : 'Wide-Mouth Jar'}
+                    </h3>
+                    <p className="bento-sub">
+                      {isPouchLine
+                        ? 'Locks in bold spice & crunch'
+                        : 'Sealed cold for maximum flavor'}
+                    </p>
+                  </div>
+                  <span className="spec-badge">Hollister, CA</span>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 5: Smart Unified Configurator & Online Order (Pouches + Jars) */}
+        <section id="order" className="order-section">
+          <div className="container order-grid">
+            <div className="order-preview" id="order-preview">
+              <div className="order-plinth" aria-hidden="true" />
+              <img
+                src={activeOrderImg}
+                alt={activeOrderAlt}
+                className={`order-flask-img${
+                  isWidePreview ? ' is-collection' : ''
+                }`}
+                id="order-flask-img"
+                data-flavor={activeFlavorAttr}
+                width={isWidePreview ? 1200 : 900}
+                height={isWidePreview ? 900 : 1200}
+                style={{ transform: `scale(${currentScale})` }}
+              />
+            </div>
+
+            <div className="order-panel">
+              <div
+                className="line-switcher line-switcher-compact"
+                role="tablist"
+                aria-label="Shop product line"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isPouchLine}
+                  className={`line-tab${isPouchLine ? ' is-active' : ''}`}
+                  onClick={() => setActiveLine('carne-seca')}
+                >
+                  Carne Seca Pouches
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isPouchLine}
+                  className={`line-tab${!isPouchLine ? ' is-active' : ''}`}
+                  onClick={() => setActiveLine('kool-aid')}
+                >
+                  Kool-Aid Jars
+                </button>
+              </div>
+
+              <h2 className="section-title">
+                {isPouchLine ? 'Carne Seca Pouch' : 'Kool-Aid Jar'}
+              </h2>
+              <p className="order-price" id="order-price">
+                ${currentPrice}
+              </p>
+
+              <div className="config-group">
+                <span className="config-label">Flavor</span>
+                <div className="option-row" id="order-finish-row">
+                  {isPouchLine
+                    ? (Object.keys(POUCH_META) as PouchFlavorId[]).map((key) => {
+                        const meta = POUCH_META[key];
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className={`pill-option${
+                              pouchFlavor === key ? ' is-active' : ''
+                            }`}
+                            onClick={() => setPouchFlavor(key)}
+                          >
+                            <span
+                              className="dot"
+                              style={{ background: meta.dot }}
+                            />
+                            {meta.name}
+                          </button>
+                        );
+                      })
+                    : (Object.keys(JAR_META) as JarFlavorId[]).map((key) => {
+                        const meta = JAR_META[key];
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className={`pill-option${
+                              jarFlavor === key ? ' is-active' : ''
+                            }`}
+                            onClick={() => setJarFlavor(key)}
+                          >
+                            <span
+                              className="dot"
+                              style={{ background: meta.dot }}
+                            />
+                            {meta.name}
+                          </button>
+                        );
+                      })}
+                </div>
+              </div>
+
+              <div className="config-group">
+                <span className="config-label">Pack Size</span>
+                <div className="option-row" id="order-size-row">
+                  {isPouchLine
+                    ? POUCH_PACKS.map((opt) => (
+                        <button
+                          key={opt.pack}
+                          type="button"
+                          className={`pill-option${
+                            pouchPack === opt.pack ? ' is-active' : ''
+                          }`}
+                          onClick={() => setPouchPack(opt.pack)}
+                        >
+                          {opt.pack}
+                        </button>
+                      ))
+                    : JAR_PACKS.map((opt) => (
+                        <button
+                          key={opt.pack}
+                          type="button"
+                          className={`pill-option${
+                            jarPack === opt.pack ? ' is-active' : ''
+                          }`}
+                          onClick={() => setJarPack(opt.pack)}
+                        >
+                          {opt.pack}
+                        </button>
+                      ))}
+                </div>
+              </div>
+
+              <div className="spec-list">
+                {isPouchLine ? (
+                  <>
+                    <div className="spec-row">
+                      <span className="spec-key">Profile</span>
+                      <span className="spec-val">
+                        {activePouchPackMeta.isDuo
+                          ? 'Classic Dark + Chile Verde'
+                          : POUCH_META[pouchFlavor].heat}
+                      </span>
+                    </div>
+                    <div className="spec-row">
+                      <span className="spec-key">Packaging</span>
+                      <span className="spec-val">
+                        Matte resealable freshness pouch
+                      </span>
+                    </div>
+                    <div className="spec-row">
+                      <span className="spec-key">Crafted In</span>
+                      <span className="spec-val">Hollister, California</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="spec-row">
+                      <span className="spec-key">Profile</span>
+                      <span className="spec-val">
+                        {activeJarPackMeta.isCollection
+                          ? '6 full-size flavor jars'
+                          : JAR_META[jarFlavor].yieldLabel}
+                      </span>
+                    </div>
+                    <div className="spec-row">
+                      <span className="spec-key">Packaging</span>
+                      <span className="spec-val">
+                        Sealed wide-mouth freshness jar
+                      </span>
+                    </div>
+                    <div className="spec-row">
+                      <span className="spec-key">Crafted In</span>
+                      <span className="spec-val">Hollister, California</span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary btn-full magnetic-btn"
+                id="add-to-bag-btn"
+                onClick={addToBag}
+              >
+                <span className="btn-label" id="add-to-bag-label">
+                  Add to Bag - ${currentPrice}
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer" id="contact">
+        <div className="container">
+          <div className="footer-top">
+            <a
+              href="/"
+              className="footer-logo-link"
+              aria-label="Antojos Locos Home"
+              onClick={(e) => navigateTo(e, '/', 'hero')}
+            >
+              <img
+                src={BRAND_LOGO}
+                alt="Antojos Locos"
+                className="footer-logo-img"
+                width={72}
+                height={76}
+              />
+            </a>
+
+            <nav className="footer-nav-links" aria-label="Footer navigation">
+              <a
+                href="/carne-seca"
+                className="footer-nav-link"
+                onClick={(e) =>
+                  navigateTo(e, '/carne-seca', 'hero', 'carne-seca')
+                }
+              >
+                Carne Seca
+              </a>
+              <a
+                href="/kool-aid"
+                className="footer-nav-link"
+                onClick={(e) => navigateTo(e, '/kool-aid', 'hero', 'kool-aid')}
+              >
+                Kool-Aid Jars
+              </a>
+              <a
+                href="/collection"
+                className="footer-nav-link"
+                onClick={(e) => navigateTo(e, '/collection', 'craft')}
+              >
+                Collection
+              </a>
+              <a
+                href="/shop"
+                className="footer-nav-link"
+                onClick={(e) => navigateTo(e, '/shop', 'order')}
+              >
+                Shop
+              </a>
+            </nav>
+
+            <div className="footer-right">
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Hollister%2C+CA"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-link-row"
+              >
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 21C15.5 17.4 19 14.1764 19 10.2C19 6.22355 15.866 3 12 3C8.13401 3 5 6.22355 5 10.2C5 14.1764 8.5 17.4 12 21Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle
+                    cx="12"
+                    cy="10"
+                    r="2.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                </svg>
+                <span>Hollister, California</span>
+              </a>
+
+              <a
+                href="https://www.instagram.com/antojoslocos._/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-ig-icon-btn"
+                aria-label="Instagram"
+                title="Instagram"
+              >
+                <svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2.5"
+                    y="2.5"
+                    width="19"
+                    height="19"
+                    rx="5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="4.2"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div className="footer-inner">
+            <span className="footer-tag">
+              Carne Seca Pouches · Kool-Aid Pineapples Jars
+            </span>
+            <span className="footer-copy">© 2026 · Hollister, CA</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Slide-Over Order Bag Drawer (Supports Both Pouches & Jars Together) */}
+      <div
+        className="drawer-backdrop"
+        id="drawer-backdrop"
+        hidden={!drawerOpen}
+        onClick={() => setDrawerOpen(false)}
+      />
+      <aside
+        className="bag-drawer"
+        id="bag-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
+        hidden={!drawerOpen}
+      >
+        <div className="drawer-header">
+          <h2 id="drawer-title" className="drawer-title">
+            Bag
+          </h2>
+          <button
+            type="button"
+            className="icon-btn"
+            id="drawer-close"
+            aria-label="Close bag"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 256 256"
+              fill="none"
+              aria-hidden="true"
+            >
+              <line
+                x1="200"
+                y1="56"
+                x2="56"
+                y2="200"
+                stroke="currentColor"
+                strokeWidth="20"
+                strokeLinecap="round"
+              />
+              <line
+                x1="200"
+                y1="200"
+                x2="56"
+                y2="56"
+                stroke="currentColor"
+                strokeWidth="20"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div className="drawer-body" id="drawer-body">
+          <div className="drawer-empty" id="drawer-empty" hidden={bag.length > 0}>
+            <p>Your bag is empty.</p>
+            <a
+              href="/shop"
+              className="btn btn-primary btn-sm"
+              id="drawer-empty-cta"
+              onClick={(e) => {
+                setDrawerOpen(false);
+                navigateTo(e, '/shop', 'order');
+              }}
+            >
+              Shop Now
+            </a>
+          </div>
+
+          <div className="drawer-items" id="drawer-items" hidden={bag.length === 0}>
+            {bag.map((item, idx) => (
+              <div
+                key={`${item.line}-${item.flavorId}-${item.pack}`}
+                className="bag-item"
+              >
+                <img
+                  src={item.thumb}
+                  alt={item.flavorName}
+                  className="bag-item-thumb"
+                />
+                <div className="bag-item-info">
+                  <div className="bag-item-name">
+                    {item.line === 'carne-seca'
+                      ? 'Carne Seca'
+                      : 'Kool-Aid Jar'}
+                  </div>
+                  <div className="bag-item-meta">
+                    {item.flavorName} · {item.pack} (${item.price})
+                  </div>
+                  <div className="bag-qty-row">
+                    <button
+                      type="button"
+                      className="qty-btn"
+                      aria-label="Decrease quantity"
+                      onClick={() => updateBagQty(idx, -1)}
+                    >
+                      -
+                    </button>
+                    <span className="bag-qty">{item.qty}</span>
+                    <button
+                      type="button"
+                      className="qty-btn"
+                      aria-label="Increase quantity"
+                      onClick={() => updateBagQty(idx, 1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="drawer-footer" id="drawer-footer" hidden={bag.length === 0}>
+          <div className="drawer-total-row">
+            <span>Total</span>
+            <span className="drawer-total" id="drawer-total">
+              ${totalPrice}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-full"
+            id="checkout-btn"
+            disabled={checkedOut}
+            onClick={handleCheckout}
+          >
+            {checkedOut ? 'Order Confirmed' : 'Place Order'}
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
