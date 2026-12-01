@@ -23,8 +23,29 @@ interface BagItem {
   thumb: string;
 }
 
-const BRAND_LOGO = '/assets/aistudio/antojos-locos-logo.png';
-const POUCH_DUO_IMG = '/assets/aistudio/carne-seca-duo.png';
+interface CatalogProduct {
+  id: string;
+  line: ProductLine;
+  flavorId: PouchFlavorId | JarFlavorId;
+  name: string;
+  note: string;
+  pack: string;
+  price: number;
+  thumb: string;
+}
+
+interface ShowcaseStage {
+  src: string;
+  alt: string;
+  title: string;
+  sub: string;
+  bg: string;
+  isWide: boolean;
+  item: Omit<BagItem, 'qty'>;
+}
+
+const BRAND_LOGO = '/assets/aistudio/antojos-locos-logo.png?v=2';
+const POUCH_DUO_IMG = '/assets/aistudio/carne-seca-duo.png?v=2';
 const JAR_COLLECTION_IMG =
   '/assets/aistudio/Kool-Aid_Flavor_Jar_Collection-1_e18d3206.png';
 
@@ -41,21 +62,21 @@ const POUCH_META: Record<
   'spicy-red': {
     name: 'Spicy Red',
     dot: '#D62822',
-    src: '/assets/aistudio/carne-seca-spicy-red.png',
+    src: '/assets/aistudio/carne-seca-spicy-red.png?v=2',
     alt: 'Antojos Locos Spicy Red Chile Carne Seca pouch',
     heat: 'Bold red-chile heat',
   },
   classic: {
     name: 'Classic Dark',
     dot: '#7A2018',
-    src: '/assets/aistudio/carne-seca-classic.png',
+    src: '/assets/aistudio/carne-seca-classic.png?v=2',
     alt: 'Antojos Locos Classic Dark spiced Carne Seca pouch',
     heat: 'Smoky savory spice',
   },
   verde: {
     name: 'Chile Verde',
     dot: '#22A83B',
-    src: '/assets/aistudio/carne-seca-verde.png',
+    src: '/assets/aistudio/carne-seca-verde.png?v=2',
     alt: 'Antojos Locos Chile Verde lime Carne Seca pouch',
     heat: 'Zesty jalapeño lime',
   },
@@ -75,28 +96,28 @@ const JAR_META: Record<
     name: 'Cherry',
     dot: '#D91E2A',
     src: '/assets/aistudio/Kool-Aid_Cherry_Drink_Mix_Jar_ad089cf1.png',
-    alt: 'Kool-Aid Cherry Unsweetened Drink Mix Jar',
+    alt: 'Kool-Aid Cherry Pineapples Jar',
     yieldLabel: 'Sweet & juicy · Ice cold',
   },
   orange: {
     name: 'Orange',
     dot: '#F96B00',
     src: '/assets/aistudio/Kool-Aid_Orange_Unsweetened_Drink_Mix_Jar_7d90f429.png',
-    alt: 'Kool-Aid Orange Unsweetened Drink Mix Jar',
+    alt: 'Kool-Aid Orange Pineapples Jar',
     yieldLabel: 'Zesty citrus · Ice cold',
   },
   grape: {
     name: 'Grape',
     dot: '#7B1FA2',
     src: '/assets/aistudio/Grape_Kool-Aid_Drink_Mix_Jar_6282220f.png',
-    alt: 'Kool-Aid Grape Unsweetened Drink Mix Jar',
+    alt: 'Kool-Aid Grape Pineapples Jar',
     yieldLabel: 'Bold grape · Ice cold',
   },
   'blue-raspberry': {
     name: 'Blue Raspberry',
     dot: '#0077E6',
-    src: '/assets/aistudio/Blue_Raspberry_Kool-Aid_Jar_clean.png',
-    alt: 'Kool-Aid Blue Raspberry Unsweetened Drink Mix Jar',
+    src: '/assets/aistudio/Blue_Raspberry_Kool-Aid_Jar_clean.png?v=2',
+    alt: 'Kool-Aid Blue Raspberry Pineapples Jar',
     yieldLabel: 'Tart berry · Ice cold',
   },
 };
@@ -123,38 +144,223 @@ const JAR_PACKS: {
   { pack: '6-Flavor Box', price: 24, scale: 1.04, isCollection: true },
 ];
 
-const SHOWCASE_STAGES = [
+const POUCH_SHOWCASE: ShowcaseStage[] = [
   {
     src: POUCH_META['spicy-red'].src,
     alt: POUCH_META['spicy-red'].alt,
     title: 'Spicy Red Carne Seca',
-    sub: 'Our #1 handcrafted beef jerky coated in signature fiery red chile',
+    sub: 'Signature fiery red-chile beef jerky handcrafted in small batches',
     bg: 'radial-gradient(circle at 54% 40%, #c9201c 0%, #630c0b 54%, #1c0405 100%)',
     isWide: false,
+    item: {
+      line: 'carne-seca',
+      flavorId: 'spicy-red',
+      flavorName: 'Spicy Red',
+      pack: 'Single Pouch',
+      price: 14,
+      thumb: POUCH_META['spicy-red'].src,
+    },
+  },
+  {
+    src: POUCH_META.classic.src,
+    alt: POUCH_META.classic.alt,
+    title: 'Classic Dark',
+    sub: 'Deep smoky seasoning and slow-dried crunch in every strip',
+    bg: 'radial-gradient(circle at 54% 40%, #7d251b 0%, #3d110d 54%, #160606 100%)',
+    isWide: false,
+    item: {
+      line: 'carne-seca',
+      flavorId: 'classic',
+      flavorName: 'Classic Dark',
+      pack: 'Single Pouch',
+      price: 14,
+      thumb: POUCH_META.classic.src,
+    },
   },
   {
     src: POUCH_META.verde.src,
     alt: POUCH_META.verde.alt,
-    title: 'Chile Verde Pouches',
-    sub: 'Tangy jalapeño-lime crust sealed fresh in resealable matte pouches',
+    title: 'Chile Verde',
+    sub: 'Tangy jalapeño-lime crust sealed fresh in matte pouches',
     bg: 'radial-gradient(circle at 54% 40%, #24a840 0%, #0e521e 54%, #051c0a 100%)',
     isWide: false,
+    item: {
+      line: 'carne-seca',
+      flavorId: 'verde',
+      flavorName: 'Chile Verde',
+      pack: 'Single Pouch',
+      price: 14,
+      thumb: POUCH_META.verde.src,
+    },
   },
+  {
+    src: POUCH_DUO_IMG,
+    alt: 'Antojos Locos Carne Seca Duo Pack',
+    title: 'Carne Seca Duo Pack',
+    sub: 'Classic Dark and Chile Verde paired together for double the flavor',
+    bg: 'radial-gradient(circle at 50% 42%, #3a1917 0%, #190c0c 60%, #0b0708 100%)',
+    isWide: true,
+    item: {
+      line: 'carne-seca',
+      flavorId: 'classic',
+      flavorName: 'Classic Dark + Chile Verde',
+      pack: 'Duo Pack',
+      price: 26,
+      thumb: POUCH_DUO_IMG,
+    },
+  },
+];
+
+const JAR_SHOWCASE: ShowcaseStage[] = [
   {
     src: JAR_META.cherry.src,
     alt: JAR_META.cherry.alt,
-    title: 'Kool-Aid Pineapples',
-    sub: 'Ice-cold cherry, orange, grape & blue raspberry jars made to crave',
+    title: 'Cherry Classic',
+    sub: 'Sweet, juicy, ice-cold orchard cherry crafted to crave',
     bg: 'radial-gradient(circle at 54% 40%, #d41c2c 0%, #6d0b16 54%, #1e0408 100%)',
     isWide: false,
+    item: {
+      line: 'kool-aid',
+      flavorId: 'cherry',
+      flavorName: 'Cherry',
+      pack: 'Single Jar',
+      price: 5,
+      thumb: JAR_META.cherry.src,
+    },
+  },
+  {
+    src: JAR_META['blue-raspberry'].src,
+    alt: JAR_META['blue-raspberry'].alt,
+    title: 'Blue Raspberry',
+    sub: 'Electric berry rush chilled for maximum crisp refreshment',
+    bg: 'radial-gradient(circle at 54% 40%, #0d8cf0 0%, #053e82 54%, #03132b 100%)',
+    isWide: false,
+    item: {
+      line: 'kool-aid',
+      flavorId: 'blue-raspberry',
+      flavorName: 'Blue Raspberry',
+      pack: 'Single Jar',
+      price: 5,
+      thumb: JAR_META['blue-raspberry'].src,
+    },
+  },
+  {
+    src: JAR_META.orange.src,
+    alt: JAR_META.orange.alt,
+    title: 'Sunburst Orange',
+    sub: 'Bright, zesty citrus refreshment sealed ice cold',
+    bg: 'radial-gradient(circle at 54% 40%, #f77614 0%, #993700 54%, #2b0d00 100%)',
+    isWide: false,
+    item: {
+      line: 'kool-aid',
+      flavorId: 'orange',
+      flavorName: 'Orange',
+      pack: 'Single Jar',
+      price: 5,
+      thumb: JAR_META.orange.src,
+    },
   },
   {
     src: JAR_COLLECTION_IMG,
     alt: 'Six-flavor Kool-Aid Pineapples jar collection',
-    title: 'The Full Jar Lineup',
+    title: 'Six-Flavor Box',
     sub: 'Cherry, Grape, Blue Raspberry, Orange, Strawberry Lemonade & Lemonade',
     bg: 'radial-gradient(circle at 50% 42%, #2a2833 0%, #14131a 60%, #0a0a0e 100%)',
     isWide: true,
+    item: {
+      line: 'kool-aid',
+      flavorId: 'cherry',
+      flavorName: 'All 6 Flavors',
+      pack: '6-Flavor Box',
+      price: 24,
+      thumb: JAR_COLLECTION_IMG,
+    },
+  },
+];
+
+const POUCH_CATALOG: CatalogProduct[] = [
+  {
+    id: 'pouch-spicy-red',
+    line: 'carne-seca',
+    flavorId: 'spicy-red',
+    name: 'Spicy Red Pouch',
+    note: 'Bold red-chile heat',
+    pack: 'Single Pouch',
+    price: 14,
+    thumb: POUCH_META['spicy-red'].src,
+  },
+  {
+    id: 'pouch-classic',
+    line: 'carne-seca',
+    flavorId: 'classic',
+    name: 'Classic Dark Pouch',
+    note: 'Smoky savory spice',
+    pack: 'Single Pouch',
+    price: 14,
+    thumb: POUCH_META.classic.src,
+  },
+  {
+    id: 'pouch-verde',
+    line: 'carne-seca',
+    flavorId: 'verde',
+    name: 'Chile Verde Pouch',
+    note: 'Zesty jalapeño lime',
+    pack: 'Single Pouch',
+    price: 14,
+    thumb: POUCH_META.verde.src,
+  },
+  {
+    id: 'pouch-duo',
+    line: 'carne-seca',
+    flavorId: 'classic',
+    name: 'Carne Seca Duo Pack',
+    note: 'Classic Dark + Chile Verde',
+    pack: 'Duo Pack',
+    price: 26,
+    thumb: POUCH_DUO_IMG,
+  },
+];
+
+const JAR_CATALOG: CatalogProduct[] = [
+  {
+    id: 'jar-cherry',
+    line: 'kool-aid',
+    flavorId: 'cherry',
+    name: 'Cherry Jar',
+    note: 'Sweet & juicy · Ice cold',
+    pack: 'Single Jar',
+    price: 5,
+    thumb: JAR_META.cherry.src,
+  },
+  {
+    id: 'jar-orange',
+    line: 'kool-aid',
+    flavorId: 'orange',
+    name: 'Orange Jar',
+    note: 'Zesty citrus · Ice cold',
+    pack: 'Single Jar',
+    price: 5,
+    thumb: JAR_META.orange.src,
+  },
+  {
+    id: 'jar-grape',
+    line: 'kool-aid',
+    flavorId: 'grape',
+    name: 'Grape Jar',
+    note: 'Bold grape · Ice cold',
+    pack: 'Single Jar',
+    price: 5,
+    thumb: JAR_META.grape.src,
+  },
+  {
+    id: 'jar-blue-raspberry',
+    line: 'kool-aid',
+    flavorId: 'blue-raspberry',
+    name: 'Blue Raspberry Jar',
+    note: 'Tart berry · Ice cold',
+    pack: 'Single Jar',
+    price: 5,
+    thumb: JAR_META['blue-raspberry'].src,
   },
 ];
 
@@ -170,7 +376,6 @@ const ROUTE_TO_SECTION: Record<string, string> = {
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
-  // Flagship default: Carne Seca pouches first, Kool-Aid Jars 1 click away
   const [activeLine, setActiveLine] = useState<ProductLine>('carne-seca');
   const [pouchFlavor, setPouchFlavor] = useState<PouchFlavorId>('spicy-red');
   const [pouchPack, setPouchPack] = useState<PouchPackLabel>('Single Pouch');
@@ -200,7 +405,10 @@ export default function App() {
   const stageTimerRef = useRef<number | null>(null);
   const checkoutTimerRef = useRef<number | null>(null);
 
-  const activeFlavorAttr = activeLine === 'carne-seca' ? pouchFlavor : jarFlavor;
+  const isPouchLine = activeLine === 'carne-seca';
+  const activeFlavorAttr = isPouchLine ? pouchFlavor : jarFlavor;
+  const activeShowcaseStages = isPouchLine ? POUCH_SHOWCASE : JAR_SHOWCASE;
+  const currentStage = activeShowcaseStages[activeStage] ?? activeShowcaseStages[0];
 
   const scrollToSectionId = (sectionId: string, instant = false) => {
     const target = document.getElementById(sectionId);
@@ -219,8 +427,10 @@ export default function App() {
     nextLine?: ProductLine
   ) => {
     e.preventDefault();
-    if (nextLine) {
+    if (nextLine && nextLine !== activeLine) {
       setActiveLine(nextLine);
+      stageIdxRef.current = 0;
+      setActiveStage(0);
     }
     if (window.location.pathname !== path || window.location.hash) {
       window.history.pushState({ sectionId, line: nextLine }, '', path);
@@ -486,12 +696,30 @@ export default function App() {
     }
   };
 
+  const pushItemToBag = (itemToAdd: Omit<BagItem, 'qty'>) => {
+    cancelPendingCheckout();
+    setBag((prev) => {
+      const idx = prev.findIndex(
+        (item) =>
+          item.line === itemToAdd.line &&
+          item.flavorId === itemToAdd.flavorId &&
+          item.pack === itemToAdd.pack
+      );
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
+        return next;
+      }
+      return [...prev, { ...itemToAdd, qty: 1 }];
+    });
+    setDrawerOpen(true);
+  };
+
   const activePouchPackMeta =
     POUCH_PACKS.find((p) => p.pack === pouchPack) ?? POUCH_PACKS[0];
   const activeJarPackMeta =
     JAR_PACKS.find((p) => p.pack === jarPack) ?? JAR_PACKS[1];
 
-  const isPouchLine = activeLine === 'carne-seca';
   const currentPrice = isPouchLine
     ? activePouchPackMeta.price
     : activeJarPackMeta.price;
@@ -526,9 +754,8 @@ export default function App() {
       ? 'Kool-Aid 6-Flavor Jar Box'
       : JAR_META[jarFlavor].alt;
 
-  const addToBag = () => {
-    cancelPendingCheckout();
-    const newItem: BagItem = isPouchLine
+  const addConfiguredToBag = () => {
+    const newItem: Omit<BagItem, 'qty'> = isPouchLine
       ? {
           line: 'carne-seca',
           flavorId: pouchFlavor,
@@ -537,7 +764,6 @@ export default function App() {
             : POUCH_META[pouchFlavor].name,
           pack: pouchPack,
           price: activePouchPackMeta.price,
-          qty: 1,
           thumb: activePouchPackMeta.isDuo
             ? POUCH_DUO_IMG
             : POUCH_META[pouchFlavor].src,
@@ -550,27 +776,24 @@ export default function App() {
             : JAR_META[jarFlavor].name,
           pack: jarPack,
           price: activeJarPackMeta.price,
-          qty: 1,
           thumb: activeJarPackMeta.isCollection
             ? JAR_COLLECTION_IMG
             : JAR_META[jarFlavor].src,
         };
+    pushItemToBag(newItem);
+  };
 
-    setBag((prev) => {
-      const idx = prev.findIndex(
-        (item) =>
-          item.line === newItem.line &&
-          item.flavorId === newItem.flavorId &&
-          item.pack === newItem.pack
-      );
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
-        return next;
-      }
-      return [...prev, newItem];
-    });
-    setDrawerOpen(true);
+  const selectCatalogCard = (product: CatalogProduct) => {
+    if (product.line === 'carne-seca') {
+      setActiveLine('carne-seca');
+      setPouchFlavor(product.flavorId as PouchFlavorId);
+      setPouchPack(product.pack as PouchPackLabel);
+    } else {
+      setActiveLine('kool-aid');
+      setJarFlavor(product.flavorId as JarFlavorId);
+      setJarPack(product.pack as JarPackLabel);
+    }
+    scrollToSectionId('order');
   };
 
   const updateBagQty = (idx: number, delta: number) => {
@@ -604,6 +827,9 @@ export default function App() {
   const totalQty = bag.reduce((sum, item) => sum + item.qty, 0);
   const totalPrice = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
 
+  const primaryShelfProducts = isPouchLine ? POUCH_CATALOG : JAR_CATALOG;
+  const crossSellProducts = isPouchLine ? JAR_CATALOG : POUCH_CATALOG;
+
   return (
     <>
       <div className="grain-overlay" aria-hidden="true" />
@@ -628,28 +854,28 @@ export default function App() {
           <nav className="header-nav" aria-label="Primary">
             <a
               href="/carne-seca"
-              className={`nav-link${isPouchLine ? ' is-active' : ''}`}
+              className={`nav-link nav-link-line${isPouchLine ? ' is-active' : ''}`}
               onClick={(e) => navigateTo(e, '/carne-seca', 'hero', 'carne-seca')}
             >
               Carne Seca
             </a>
             <a
               href="/kool-aid"
-              className={`nav-link${!isPouchLine ? ' is-active' : ''}`}
+              className={`nav-link nav-link-line${!isPouchLine ? ' is-active' : ''}`}
               onClick={(e) => navigateTo(e, '/kool-aid', 'hero', 'kool-aid')}
             >
               Kool-Aid Jars
             </a>
             <a
               href="/collection"
-              className="nav-link"
+              className="nav-link nav-link-secondary"
               onClick={(e) => navigateTo(e, '/collection', 'craft')}
             >
               Collection
             </a>
             <a
               href="/shop"
-              className="nav-link"
+              className="nav-link nav-link-secondary"
               onClick={(e) => navigateTo(e, '/shop', 'order')}
             >
               Shop
@@ -736,7 +962,7 @@ export default function App() {
       </header>
 
       <main>
-        {/* SECTION 1: Smart Dual-Line Hero (Carne Seca Pouches Lead + Kool-Aid Jars 1-Click Switch) */}
+        {/* SECTION 1: Dedicated Product-Line Hero */}
         <section id="hero" className="hero">
           <canvas
             ref={heroCanvasRef}
@@ -747,31 +973,6 @@ export default function App() {
 
           <div className="container hero-grid">
             <div className="hero-copy">
-              <div
-                className="line-switcher"
-                role="tablist"
-                aria-label="Choose product line"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isPouchLine}
-                  className={`line-tab${isPouchLine ? ' is-active' : ''}`}
-                  onClick={() => setActiveLine('carne-seca')}
-                >
-                  Carne Seca Pouches
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!isPouchLine}
-                  className={`line-tab${!isPouchLine ? ' is-active' : ''}`}
-                  onClick={() => setActiveLine('kool-aid')}
-                >
-                  Kool-Aid Jars
-                </button>
-              </div>
-
               <h1 className="hero-title">
                 {isPouchLine
                   ? 'Handcrafted Carne Seca.'
@@ -796,7 +997,7 @@ export default function App() {
                   className="btn btn-ghost"
                   onClick={(e) => navigateTo(e, '/showcase', 'showcase')}
                 >
-                  Explore Both
+                  Explore Flavors
                   <svg
                     width="17"
                     height="17"
@@ -904,13 +1105,13 @@ export default function App() {
           </div>
         </section>
 
-        {/* SECTION 2: Pinned 4-Stage Dual Showcase (Pouches First, Jars Preserved) */}
+        {/* SECTION 2: Pinned 4-Stage Dedicated Showcase with Live Price + Quick Add */}
         <section id="showcase" ref={showcaseRef} className="showcase-pin">
           <div className="showcase-viewport" id="showcase-viewport">
             <div className="showcase-frames" id="showcase-frames">
-              {SHOWCASE_STAGES.map((stage, i) => (
+              {activeShowcaseStages.map((stage, i) => (
                 <figure
-                  key={stage.src}
+                  key={i}
                   ref={(el: HTMLElement | null) => {
                     frameRefs.current[i] = el;
                   }}
@@ -933,35 +1134,73 @@ export default function App() {
                 id="showcase-caption"
               >
                 <h2 className="caption-title" id="caption-title">
-                  {SHOWCASE_STAGES[activeStage].title}
+                  {currentStage.title}
                 </h2>
                 <p className="caption-sub" id="caption-sub">
-                  {SHOWCASE_STAGES[activeStage].sub}
+                  {currentStage.sub}
                 </p>
               </div>
 
-              <div
-                className="showcase-dots"
-                role="tablist"
-                aria-label="Showcase products"
-              >
-                {SHOWCASE_STAGES.map((stage, i) => (
+              <div className="showcase-controls">
+                <div className="showcase-buy">
+                  <span className="showcase-price">
+                    ${currentStage.item.price}
+                  </span>
                   <button
-                    key={stage.title}
                     type="button"
-                    role="tab"
-                    aria-selected={activeStage === i}
-                    className={`stage-dot${activeStage === i ? ' is-active' : ''}`}
-                    aria-label={stage.title}
-                    onClick={() => selectStage(i)}
-                  />
-                ))}
+                    className="showcase-add-btn"
+                    onClick={() => pushItemToBag(currentStage.item)}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 256 256"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="32"
+                        y="72"
+                        width="192"
+                        height="144"
+                        rx="16"
+                        stroke="currentColor"
+                        strokeWidth="22"
+                      />
+                      <path
+                        d="M88 72V64a40 40 0 0 1 80 0v8"
+                        stroke="currentColor"
+                        strokeWidth="22"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span>Add to Bag</span>
+                  </button>
+                </div>
+
+                <div
+                  className="showcase-dots"
+                  role="tablist"
+                  aria-label="Showcase flavors"
+                >
+                  {activeShowcaseStages.map((stage, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeStage === i}
+                      className={`stage-dot${activeStage === i ? ' is-active' : ''}`}
+                      aria-label={stage.title}
+                      onClick={() => selectStage(i)}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 3: Dual Interactive Flavor Comparison Slider (Pouches OR Jars) */}
+        {/* SECTION 3: Dedicated Flavor Comparison Slider */}
         <section id="thermal" className="thermal-section">
           <div className="container thermal-grid">
             <div
@@ -1047,77 +1286,34 @@ export default function App() {
                 }}
               >
                 <div className="handle-line" />
-                <div className="handle-knob">
-                  <svg
-                    width="19"
-                    height="19"
-                    viewBox="0 0 256 256"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <polyline
-                      points="176 144 208 176 176 208"
-                      stroke="currentColor"
-                      strokeWidth="20"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <line
-                      x1="48"
-                      y1="176"
-                      x2="208"
-                      y2="176"
-                      stroke="currentColor"
-                      strokeWidth="20"
-                      strokeLinecap="round"
-                    />
-                    <polyline
-                      points="80 112 48 80 80 48"
-                      stroke="currentColor"
-                      strokeWidth="20"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <line
-                      x1="208"
-                      y1="80"
-                      x2="48"
-                      y2="80"
-                      stroke="currentColor"
-                      strokeWidth="20"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+                <div className="handle-knob" aria-hidden="true">
+                  <span className="grip-bar" />
+                  <span className="grip-bar" />
+                  <span className="grip-bar" />
                 </div>
               </div>
+
+              <span className="comparison-badge comparison-badge-left">
+                <span
+                  className="comparison-badge-dot"
+                  style={{
+                    background: isPouchLine ? '#22A83B' : '#0077E6',
+                  }}
+                />
+                {isPouchLine ? 'Chile Verde' : 'Blue Raspberry'}
+              </span>
+              <span className="comparison-badge comparison-badge-right">
+                <span
+                  className="comparison-badge-dot"
+                  style={{
+                    background: isPouchLine ? '#D62822' : '#F96B00',
+                  }}
+                />
+                {isPouchLine ? 'Spicy Red' : 'Sunburst Orange'}
+              </span>
             </div>
 
             <div className="thermal-copy">
-              <div
-                className="line-switcher line-switcher-compact"
-                role="tablist"
-                aria-label="Compare product line"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isPouchLine}
-                  className={`line-tab${isPouchLine ? ' is-active' : ''}`}
-                  onClick={() => setActiveLine('carne-seca')}
-                >
-                  Pouches
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!isPouchLine}
-                  className={`line-tab${!isPouchLine ? ' is-active' : ''}`}
-                  onClick={() => setActiveLine('kool-aid')}
-                >
-                  Jars
-                </button>
-              </div>
-
               <h2 className="section-title">
                 {isPouchLine
                   ? 'Zesty verde or fiery red.'
@@ -1176,45 +1372,64 @@ export default function App() {
           </div>
         </section>
 
-        {/* SECTION 4: Asymmetric 3-Tile Editorial Bento Showcasing BOTH Lines */}
+        {/* SECTION 4: Dedicated 3-Tile Editorial Bento */}
         <section id="craft" className="bento-section">
           <div className="container">
             <div className="section-header-stack">
-              <h2 className="section-title">Two signature cravings.</h2>
+              <h2 className="section-title">
+                {isPouchLine
+                  ? 'Small-batch craft.'
+                  : 'Made for every craving.'}
+              </h2>
             </div>
 
             <div className="bento-grid" ref={bentoGridRef}>
               <article
                 className="bento-tile bento-tall reveal-tile"
-                onClick={(e) => navigateTo(e, '/shop', 'order', 'carne-seca')}
+                onClick={(e) => navigateTo(e, '/shop', 'order')}
               >
                 <img
-                  src={POUCH_DUO_IMG}
-                  alt="Antojos Locos Carne Seca Duo Pack featuring Classic Dark and Chile Verde pouches"
+                  src={isPouchLine ? POUCH_DUO_IMG : JAR_META.grape.src}
+                  alt={
+                    isPouchLine
+                      ? 'Antojos Locos Carne Seca Duo Pack'
+                      : JAR_META.grape.alt
+                  }
                   className="bento-img"
                 />
                 <div className="bento-footer">
-                  <h3 className="bento-title">Carne Seca Pouches</h3>
+                  <h3 className="bento-title">
+                    {isPouchLine ? 'Carne Seca Duo Pack' : 'Bold Grape Classic'}
+                  </h3>
                   <p className="bento-sub">
-                    Flagship small-batch jerky — Spicy Red, Classic Dark &amp;
-                    Chile Verde
+                    {isPouchLine
+                      ? 'Classic Dark and Chile Verde sealed fresh together'
+                      : 'Deep sweet grape flavor chilled for maximum refreshment'}
                   </p>
                 </div>
               </article>
 
               <article
                 className="bento-tile bento-top reveal-tile"
-                onClick={(e) => navigateTo(e, '/shop', 'order', 'kool-aid')}
+                onClick={(e) => navigateTo(e, '/shop', 'order')}
               >
                 <img
-                  src={JAR_COLLECTION_IMG}
-                  alt="Six-flavor Kool-Aid Pineapples jar collection"
+                  src={isPouchLine ? POUCH_META.classic.src : JAR_COLLECTION_IMG}
+                  alt={
+                    isPouchLine
+                      ? POUCH_META.classic.alt
+                      : 'Six-flavor Kool-Aid Pineapples jar collection'
+                  }
                   className="bento-img"
                 />
                 <div className="bento-footer">
-                  <h3 className="bento-title">Kool-Aid Pineapples Jars</h3>
+                  <h3 className="bento-title">
+                    {isPouchLine ? 'Classic Dark Spice' : '6-Flavor Lineup'}
+                  </h3>
                   <p className="bento-sub">
-                    Sweet, juicy, ice-cold jars in 9 flavors made to crave
+                    {isPouchLine
+                      ? 'Rich savory marinade slow-dried to perfection'
+                      : 'Six iconic flavors packed in one curated box'}
                   </p>
                 </div>
               </article>
@@ -1237,14 +1452,14 @@ export default function App() {
                         : 'Sealed cold for maximum flavor'}
                     </p>
                   </div>
-                  <span className="spec-badge">Hollister, CA</span>
+                  <span className="spec-origin">Hollister, California</span>
                 </div>
               </article>
             </div>
           </div>
         </section>
 
-        {/* SECTION 5: Smart Unified Configurator & Online Order (Pouches + Jars) */}
+        {/* SECTION 5: Dedicated Product Configurator */}
         <section id="order" className="order-section">
           <div className="container order-grid">
             <div className="order-preview" id="order-preview">
@@ -1264,31 +1479,6 @@ export default function App() {
             </div>
 
             <div className="order-panel">
-              <div
-                className="line-switcher line-switcher-compact"
-                role="tablist"
-                aria-label="Shop product line"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isPouchLine}
-                  className={`line-tab${isPouchLine ? ' is-active' : ''}`}
-                  onClick={() => setActiveLine('carne-seca')}
-                >
-                  Carne Seca Pouches
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!isPouchLine}
-                  className={`line-tab${!isPouchLine ? ' is-active' : ''}`}
-                  onClick={() => setActiveLine('kool-aid')}
-                >
-                  Kool-Aid Jars
-                </button>
-              </div>
-
               <h2 className="section-title">
                 {isPouchLine ? 'Carne Seca Pouch' : 'Kool-Aid Jar'}
               </h2>
@@ -1422,7 +1612,7 @@ export default function App() {
                 type="button"
                 className="btn btn-primary btn-full magnetic-btn"
                 id="add-to-bag-btn"
-                onClick={addToBag}
+                onClick={addConfiguredToBag}
               >
                 <span className="btn-label" id="add-to-bag-label">
                   Add to Bag - ${currentPrice}
@@ -1431,60 +1621,217 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {/* SECTION 6: Product Shelves (More from Current Line + Cross-Sell Other Line) */}
+        <section className="catalog-section" aria-label="Shop all products">
+          <div className="container">
+            <div className="catalog-block">
+              <div className="catalog-header">
+                <div>
+                  <span className="catalog-eyebrow">
+                    {isPouchLine ? 'Carne Seca Lineup' : 'Kool-Aid Jar Lineup'}
+                  </span>
+                  <h2 className="catalog-title">
+                    {isPouchLine
+                      ? 'More Carne Seca flavors'
+                      : 'More Kool-Aid flavors'}
+                  </h2>
+                </div>
+              </div>
+
+              <div className="catalog-grid">
+                {primaryShelfProducts.map((product) => (
+                  <article key={product.id} className="product-card">
+                    <div
+                      className="product-card-media"
+                      onClick={() => selectCatalogCard(product)}
+                    >
+                      <img
+                        src={product.thumb}
+                        alt={product.name}
+                        className="product-card-img"
+                      />
+                    </div>
+                    <div className="product-card-body">
+                      <div className="product-card-top">
+                        <h3 className="product-card-name">{product.name}</h3>
+                        <span className="product-card-price">
+                          ${product.price}
+                        </span>
+                      </div>
+                      <p className="product-card-note">{product.note}</p>
+                      <button
+                        type="button"
+                        className="product-card-btn"
+                        onClick={() =>
+                          pushItemToBag({
+                            line: product.line,
+                            flavorId: product.flavorId,
+                            flavorName: product.name,
+                            pack: product.pack,
+                            price: product.price,
+                            thumb: product.thumb,
+                          })
+                        }
+                      >
+                        Add to Bag
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div className="catalog-block">
+              <div className="catalog-header">
+                <div>
+                  <span className="catalog-eyebrow">
+                    Also by Antojos Locos
+                  </span>
+                  <h2 className="catalog-title">
+                    {isPouchLine
+                      ? 'Pair with Kool-Aid Pineapples Jars'
+                      : 'Pair with Carne Seca Pouches'}
+                  </h2>
+                </div>
+
+                <a
+                  href={isPouchLine ? '/kool-aid' : '/carne-seca'}
+                  className="catalog-switch-link"
+                  onClick={(e) =>
+                    navigateTo(
+                      e,
+                      isPouchLine ? '/kool-aid' : '/carne-seca',
+                      'hero',
+                      isPouchLine ? 'kool-aid' : 'carne-seca'
+                    )
+                  }
+                >
+                  <span>
+                    {isPouchLine
+                      ? 'Explore Kool-Aid Jars'
+                      : 'Explore Carne Seca'}
+                  </span>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M5 12H19M13 6L19 12L13 18"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </a>
+              </div>
+
+              <div className="catalog-grid">
+                {crossSellProducts.map((product) => (
+                  <article key={product.id} className="product-card">
+                    <div
+                      className="product-card-media"
+                      onClick={() => selectCatalogCard(product)}
+                    >
+                      <img
+                        src={product.thumb}
+                        alt={product.name}
+                        className="product-card-img"
+                      />
+                    </div>
+                    <div className="product-card-body">
+                      <div className="product-card-top">
+                        <h3 className="product-card-name">{product.name}</h3>
+                        <span className="product-card-price">
+                          ${product.price}
+                        </span>
+                      </div>
+                      <p className="product-card-note">{product.note}</p>
+                      <button
+                        type="button"
+                        className="product-card-btn"
+                        onClick={() =>
+                          pushItemToBag({
+                            line: product.line,
+                            flavorId: product.flavorId,
+                            flavorName: product.name,
+                            pack: product.pack,
+                            price: product.price,
+                            thumb: product.thumb,
+                          })
+                        }
+                      >
+                        Add to Bag
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer" id="contact">
         <div className="container">
           <div className="footer-top">
-            <a
-              href="/"
-              className="footer-logo-link"
-              aria-label="Antojos Locos Home"
-              onClick={(e) => navigateTo(e, '/', 'hero')}
-            >
-              <img
-                src={BRAND_LOGO}
-                alt="Antojos Locos"
-                className="footer-logo-img"
-                width={72}
-                height={76}
-              />
-            </a>
+            <div className="footer-col">
+              <a
+                href="/"
+                className="footer-brand-row"
+                aria-label="Antojos Locos Home"
+                onClick={(e) => navigateTo(e, '/', 'hero')}
+              >
+                <img
+                  src={BRAND_LOGO}
+                  alt="Antojos Locos"
+                  className="footer-logo-img"
+                  width={54}
+                  height={58}
+                />
+                <span className="footer-brand-name">Antojos Locos</span>
+              </a>
+              <p className="footer-desc">
+                Small-batch spiced Carne Seca pouches and ice-cold Kool-Aid
+                Pineapples jars, handcrafted fresh in California.
+              </p>
+            </div>
 
-            <nav className="footer-nav-links" aria-label="Footer navigation">
-              <a
-                href="/carne-seca"
-                className="footer-nav-link"
-                onClick={(e) =>
-                  navigateTo(e, '/carne-seca', 'hero', 'carne-seca')
-                }
-              >
-                Carne Seca
-              </a>
-              <a
-                href="/kool-aid"
-                className="footer-nav-link"
-                onClick={(e) => navigateTo(e, '/kool-aid', 'hero', 'kool-aid')}
-              >
-                Kool-Aid Jars
-              </a>
-              <a
-                href="/collection"
-                className="footer-nav-link"
-                onClick={(e) => navigateTo(e, '/collection', 'craft')}
-              >
-                Collection
-              </a>
-              <a
-                href="/shop"
-                className="footer-nav-link"
-                onClick={(e) => navigateTo(e, '/shop', 'order')}
-              >
-                Shop
-              </a>
-            </nav>
+            <div className="footer-col">
+              <span className="footer-heading">Collections</span>
+              <nav className="footer-nav-col" aria-label="Footer navigation">
+                <a
+                  href="/carne-seca"
+                  className="footer-nav-link"
+                  onClick={(e) =>
+                    navigateTo(e, '/carne-seca', 'hero', 'carne-seca')
+                  }
+                >
+                  Carne Seca Pouches
+                </a>
+                <a
+                  href="/kool-aid"
+                  className="footer-nav-link"
+                  onClick={(e) => navigateTo(e, '/kool-aid', 'hero', 'kool-aid')}
+                >
+                  Kool-Aid Pineapples Jars
+                </a>
+                <a
+                  href="/shop"
+                  className="footer-nav-link"
+                  onClick={(e) => navigateTo(e, '/shop', 'order')}
+                >
+                  Shop Online
+                </a>
+              </nav>
+            </div>
 
-            <div className="footer-right">
+            <div className="footer-col">
+              <span className="footer-heading">Store Info</span>
               <a
                 href="https://www.google.com/maps/search/?api=1&query=Hollister%2C+CA"
                 target="_blank"
@@ -1492,8 +1839,8 @@ export default function App() {
                 className="footer-link-row"
               >
                 <svg
-                  width="19"
-                  height="19"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   aria-hidden="true"
@@ -1515,13 +1862,22 @@ export default function App() {
                 </svg>
                 <span>Hollister, California</span>
               </a>
+              <span className="footer-info-line">
+                Small-batch production · Sealed fresh
+              </span>
+              <span className="footer-info-line">
+                Local pickup &amp; direct online orders
+              </span>
+            </div>
 
+            <div className="footer-col">
+              <span className="footer-heading">Follow</span>
               <a
                 href="https://www.instagram.com/antojoslocos._/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-ig-icon-btn"
-                aria-label="Instagram"
+                aria-label="Instagram @antojoslocos._"
                 title="Instagram"
               >
                 <svg
@@ -1554,10 +1910,8 @@ export default function App() {
           </div>
 
           <div className="footer-inner">
-            <span className="footer-tag">
-              Carne Seca Pouches · Kool-Aid Pineapples Jars
-            </span>
-            <span className="footer-copy">© 2026 · Hollister, CA</span>
+            <span>© 2026 Antojos Locos. All rights reserved.</span>
+            <span>Hollister, California</span>
           </div>
         </div>
       </footer>
