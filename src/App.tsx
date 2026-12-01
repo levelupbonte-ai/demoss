@@ -44,10 +44,62 @@ interface ShowcaseStage {
   item: Omit<BagItem, 'qty'>;
 }
 
+interface UserProfile {
+  name: string;
+  contact: string;
+  signedInAt: string;
+}
+
+interface OrderRecord {
+  id: string;
+  createdAt: string;
+  customerName: string;
+  items: BagItem[];
+  total: number;
+  stepIndex: number;
+  eta: string;
+}
+
+type MenuView = 'main' | 'signin' | 'orders';
+
+const USER_STORAGE_KEY = 'antojos_user_v1';
+const ORDERS_STORAGE_KEY = 'antojos_orders_v1';
+const BAG_STORAGE_KEY = 'antojos_bag_v1';
+
+const ORDER_STEPS = [
+  'Order Received',
+  'Preparing Batch',
+  'Ready in Hollister',
+  'Completed',
+];
+
 const BRAND_LOGO = '/assets/aistudio/antojos-locos-logo.png?v=2';
 const POUCH_DUO_IMG = '/assets/aistudio/carne-seca-duo.png?v=2';
 const JAR_COLLECTION_IMG =
   '/assets/aistudio/Kool-Aid_Flavor_Jar_Collection-1_e18d3206.png';
+const JAR_VIDEO_SRC =
+  '/assets/aistudio/gemini_generated_video_599ec359_ab11dd26.mp4';
+
+function readStoredJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStoredJson<T>(key: string, value: T | null): void {
+  try {
+    if (value === null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage write restrictions in sandboxed frames
+  }
+}
 
 const POUCH_META: Record<
   PouchFlavorId,
@@ -386,9 +438,27 @@ export default function App() {
   const [captionBlur, setCaptionBlur] = useState<boolean>(false);
   const [splitPct, setSplitPct] = useState<number>(50);
   const [splitAnimate, setSplitAnimate] = useState<boolean>(false);
-  const [bag, setBag] = useState<BagItem[]>([]);
+  const [bag, setBag] = useState<BagItem[]>(() =>
+    readStoredJson<BagItem[]>(BAG_STORAGE_KEY, [])
+  );
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [checkedOut, setCheckedOut] = useState<boolean>(false);
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [menuView, setMenuView] = useState<MenuView>('main');
+  const [user, setUser] = useState<UserProfile | null>(() =>
+    readStoredJson<UserProfile | null>(USER_STORAGE_KEY, null)
+  );
+  const [orders, setOrders] = useState<OrderRecord[]>(() =>
+    readStoredJson<OrderRecord[]>(ORDERS_STORAGE_KEY, [])
+  );
+  const [signInName, setSignInName] = useState<string>('');
+  const [signInContact, setSignInContact] = useState<string>('');
+  const [signInError, setSignInError] = useState<string>('');
+
+  const [videoMuted, setVideoMuted] = useState<boolean>(true);
+  const [videoPaused, setVideoPaused] = useState<boolean>(false);
 
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const specsCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -399,11 +469,14 @@ export default function App() {
   const frameRefs = useRef<(HTMLElement | null)[]>([]);
   const bentoGridRef = useRef<HTMLDivElement | null>(null);
   const compWrapRef = useRef<HTMLDivElement | null>(null);
+  const jarVideoRef = useRef<HTMLVideoElement | null>(null);
   const lenisRef = useRef<InstanceType<typeof Lenis> | null>(null);
   const isDraggingRef = useRef<boolean>(false);
   const stageIdxRef = useRef<number>(0);
   const stageTimerRef = useRef<number | null>(null);
   const checkoutTimerRef = useRef<number | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
 
   const isPouchLine = activeLine === 'carne-seca';
   const activeFlavorAttr = isPouchLine ? pouchFlavor : jarFlavor;
@@ -431,6 +504,13 @@ export default function App() {
       setActiveLine(nextLine);
       stageIdxRef.current = 0;
       setActiveStage(0);
+      if (window.innerWidth > 768) {
+        frameRefs.current.forEach((frame, i) => {
+          if (!frame) return;
+          frame.style.clipPath =
+            i === 0 ? 'inset(0 0 0 0%)' : 'inset(0 0 0 100%)';
+        });
+      }
     }
     if (window.location.pathname !== path || window.location.hash) {
       window.history.pushState({ sectionId, line: nextLine }, '', path);
@@ -540,73 +620,77 @@ export default function App() {
       gsap.ticker.add(tiltTicker);
     }
 
-    const gsapCtx = gsap.context(() => {
-      if (prefersReduced) return;
+    const mm = gsap.matchMedia();
 
-      const frames = frameRefs.current.filter(
-        (el): el is HTMLElement => el !== null
-      );
-      if (showcaseRef.current && frames.length === 4) {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: showcaseRef.current,
-            start: 'top top',
-            end: '+=280%',
-            pin: true,
-            scrub: 0.65,
-            onUpdate: (self: { progress: number }) => {
-              const t = self.progress * 3.5;
-              let nextIdx = 0;
-              if (t >= 3.07) nextIdx = 3;
-              else if (t >= 2.02) nextIdx = 2;
-              else if (t >= 0.97) nextIdx = 1;
+    if (!prefersReduced) {
+      mm.add('(min-width: 769px)', () => {
+        const frames = frameRefs.current.filter(
+          (el): el is HTMLElement => el !== null
+        );
+        if (showcaseRef.current && frames.length === 4) {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: showcaseRef.current,
+              start: 'top top',
+              end: '+=280%',
+              pin: true,
+              scrub: 0.65,
+              onUpdate: (self: { progress: number }) => {
+                const t = self.progress * 3.5;
+                let nextIdx = 0;
+                if (t >= 3.07) nextIdx = 3;
+                else if (t >= 2.02) nextIdx = 2;
+                else if (t >= 0.97) nextIdx = 1;
 
-              if (nextIdx !== stageIdxRef.current) {
-                stageIdxRef.current = nextIdx;
-                setCaptionBlur(true);
-                if (stageTimerRef.current !== null) {
-                  window.clearTimeout(stageTimerRef.current);
+                if (nextIdx !== stageIdxRef.current) {
+                  stageIdxRef.current = nextIdx;
+                  setCaptionBlur(true);
+                  if (stageTimerRef.current !== null) {
+                    window.clearTimeout(stageTimerRef.current);
+                  }
+                  stageTimerRef.current = window.setTimeout(() => {
+                    stageTimerRef.current = null;
+                    setActiveStage(nextIdx);
+                    setCaptionBlur(false);
+                  }, 100);
                 }
-                stageTimerRef.current = window.setTimeout(() => {
-                  stageTimerRef.current = null;
-                  setActiveStage(nextIdx);
-                  setCaptionBlur(false);
-                }, 100);
-              }
+              },
             },
-          },
-        });
+          });
 
-        const wipeStarts = [0.25, 1.3, 2.35];
-        frames.forEach((frame, i) => {
-          if (i === 0) return;
-          tl.fromTo(
-            frame,
-            { clipPath: 'inset(0 0 0 100%)' },
-            { clipPath: 'inset(0 0 0 0%)', ease: 'none', duration: 0.8 },
-            wipeStarts[i - 1]
-          );
-        });
-        tl.set({}, {}, 3.5);
-      }
+          const wipeStarts = [0.25, 1.3, 2.35];
+          frames.forEach((frame, i) => {
+            if (i === 0) return;
+            tl.fromTo(
+              frame,
+              { clipPath: 'inset(0 0 0 100%)' },
+              { clipPath: 'inset(0 0 0 0%)', ease: 'none', duration: 0.8 },
+              wipeStarts[i - 1]
+            );
+          });
+          tl.set({}, {}, 3.5);
+        }
+      });
 
-      if (bentoGridRef.current) {
-        gsap.from('.reveal-tile', {
-          y: 28,
-          scale: 0.96,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: bentoGridRef.current,
-            start: 'top 82%',
-            once: true,
-          },
-        });
-      }
-    });
+      mm.add('all', () => {
+        if (bentoGridRef.current) {
+          gsap.from('.reveal-tile', {
+            y: 28,
+            scale: 0.96,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: bentoGridRef.current,
+              start: 'top 84%',
+              once: true,
+            },
+          });
+        }
+      });
+    }
 
     return () => {
       if (stageTimerRef.current !== null) {
@@ -619,7 +703,7 @@ export default function App() {
       }
       cleanupHeroGl();
       cleanupSpecsGl();
-      gsapCtx.revert();
+      mm.revert();
       if (tiltTicker) gsap.ticker.remove(tiltTicker);
       if (lenisTicker) gsap.ticker.remove(lenisTicker);
       lenis?.destroy();
@@ -631,31 +715,84 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    writeStoredJson(BAG_STORAGE_KEY, bag);
+  }, [bag]);
+
+  useEffect(() => {
+    writeStoredJson(USER_STORAGE_KEY, user);
+  }, [user]);
+
+  useEffect(() => {
+    writeStoredJson(ORDERS_STORAGE_KEY, orders);
+  }, [orders]);
+
+  useEffect(() => {
+    if (jarVideoRef.current) {
+      jarVideoRef.current.muted = videoMuted;
+    }
+  }, [videoMuted, activeLine]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && drawerOpen) {
-        setDrawerOpen(false);
+      if (e.key === 'Escape') {
+        if (drawerOpen) setDrawerOpen(false);
+        if (menuOpen) setMenuOpen(false);
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen]);
+  }, [drawerOpen, menuOpen]);
 
   const selectStage = (idx: number) => {
-    stageIdxRef.current = idx;
+    const wrapped =
+      ((idx % activeShowcaseStages.length) + activeShowcaseStages.length) %
+      activeShowcaseStages.length;
+    stageIdxRef.current = wrapped;
     setCaptionBlur(true);
     if (stageTimerRef.current !== null) {
       window.clearTimeout(stageTimerRef.current);
     }
     stageTimerRef.current = window.setTimeout(() => {
       stageTimerRef.current = null;
-      setActiveStage(idx);
+      setActiveStage(wrapped);
       setCaptionBlur(false);
-    }, 110);
-    frameRefs.current.forEach((frame, i) => {
-      if (!frame) return;
-      frame.style.clipPath =
-        i <= idx ? 'inset(0 0 0 0%)' : 'inset(0 0 0 100%)';
-    });
+    }, 90);
+    if (window.innerWidth > 768) {
+      frameRefs.current.forEach((frame, i) => {
+        if (!frame) return;
+        frame.style.clipPath =
+          i <= wrapped ? 'inset(0 0 0 0%)' : 'inset(0 0 0 100%)';
+      });
+    }
+  };
+
+  const handleShowcaseTouchStart = (e: {
+    touches: { [index: number]: { clientX: number; clientY: number } };
+  }) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartXRef.current = touch.clientX;
+    touchStartYRef.current = touch.clientY;
+  };
+
+  const handleShowcaseTouchEnd = (e: {
+    changedTouches: { [index: number]: { clientX: number; clientY: number } };
+  }) => {
+    const touch = e.changedTouches[0];
+    if (
+      !touch ||
+      touchStartXRef.current === null ||
+      touchStartYRef.current === null
+    ) {
+      return;
+    }
+    const dx = touch.clientX - touchStartXRef.current;
+    const dy = touch.clientY - touchStartYRef.current;
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      selectStage(stageIdxRef.current + (dx < 0 ? 1 : -1));
+    }
   };
 
   const updateSplit = (pct: number, animate: boolean) => {
@@ -810,18 +947,118 @@ export default function App() {
     });
   };
 
+  const openMenuTo = (view: MenuView = 'main') => {
+    setDrawerOpen(false);
+    setMenuView(view);
+    setSignInError('');
+    setMenuOpen(true);
+  };
+
+  const handleSignInSubmit = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    const cleanName = signInName.trim();
+    const cleanContact = signInContact.trim();
+    if (!cleanName || !cleanContact) {
+      setSignInError('Please enter your name and email or phone.');
+      return;
+    }
+    const profile: UserProfile = {
+      name: cleanName,
+      contact: cleanContact,
+      signedInAt: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    };
+    setUser(profile);
+    setSignInName('');
+    setSignInContact('');
+    setSignInError('');
+    setMenuView('orders');
+  };
+
+  const handleSignOut = () => {
+    setUser(null);
+    setMenuView('main');
+  };
+
+  const toggleVideoPlay = () => {
+    const video = jarVideoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play();
+      setVideoPaused(false);
+    } else {
+      video.pause();
+      setVideoPaused(true);
+    }
+  };
+
+  const toggleVideoMute = () => {
+    const video = jarVideoRef.current;
+    const nextMuted = !videoMuted;
+    setVideoMuted(nextMuted);
+    if (video) {
+      video.muted = nextMuted;
+      if (video.paused) {
+        void video.play();
+        setVideoPaused(false);
+      }
+    }
+  };
+
   const handleCheckout = () => {
-    if (checkedOut) return;
+    if (checkedOut || bag.length === 0) return;
     if (checkoutTimerRef.current !== null) {
       window.clearTimeout(checkoutTimerRef.current);
     }
+    const orderTotal = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const newOrderId = `AL-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newOrder: OrderRecord = {
+      id: newOrderId,
+      createdAt: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
+      customerName: user?.name ?? 'Guest Customer',
+      items: bag.map((item) => ({ ...item })),
+      total: orderTotal,
+      stepIndex: 1,
+      eta: 'Ready today · Hollister, CA',
+    };
+    setOrders((prev) => [newOrder, ...prev]);
+    setLastOrderId(newOrderId);
     setCheckedOut(true);
     checkoutTimerRef.current = window.setTimeout(() => {
       checkoutTimerRef.current = null;
       setBag([]);
       setCheckedOut(false);
-      setDrawerOpen(false);
-    }, 1100);
+    }, 900);
+  };
+
+  const reorderItems = (order: OrderRecord) => {
+    setBag((prev) => {
+      const next = [...prev];
+      order.items.forEach((orderItem) => {
+        const idx = next.findIndex(
+          (i) =>
+            i.line === orderItem.line &&
+            i.flavorId === orderItem.flavorId &&
+            i.pack === orderItem.pack
+        );
+        if (idx >= 0) {
+          next[idx] = { ...next[idx], qty: next[idx].qty + orderItem.qty };
+        } else {
+          next.push({ ...orderItem });
+        }
+      });
+      return next;
+    });
+    setMenuOpen(false);
+    setDrawerOpen(true);
   };
 
   const totalQty = bag.reduce((sum, item) => sum + item.qty, 0);
@@ -835,23 +1072,72 @@ export default function App() {
       <div className="grain-overlay" aria-hidden="true" />
 
       <header className="site-header" id="site-header">
-        <div className="container header-inner">
-          <a
-            href="/"
-            className="brand-lockup"
-            aria-label="Antojos Locos Home"
-            onClick={(e) => navigateTo(e, '/', 'hero')}
-          >
-            <img
-              src={BRAND_LOGO}
-              alt="Antojos Locos"
-              className="brand-logo-img"
-              width={48}
-              height={52}
-            />
-          </a>
+        <div className="header-inner">
+          <div className="header-left">
+            <button
+              type="button"
+              className="icon-btn menu-trigger-btn"
+              id="menu-trigger"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => openMenuTo('main')}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <line
+                  x1="3"
+                  y1="6"
+                  x2="21"
+                  y2="6"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="3"
+                  y1="12"
+                  x2="21"
+                  y2="12"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="3"
+                  y1="18"
+                  x2="21"
+                  y2="18"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
 
-          <nav className="header-nav" aria-label="Primary">
+            <a
+              href="/"
+              className="brand-lockup"
+              aria-label="Antojos Locos Home"
+              onClick={(e) => navigateTo(e, '/', 'hero')}
+            >
+              <img
+                src={BRAND_LOGO}
+                alt="Antojos Locos"
+                className="brand-logo-img"
+                referrerPolicy="no-referrer"
+                width={48}
+                height={52}
+              />
+              <span className="brand-wordmark">Antojos Locos</span>
+            </a>
+          </div>
+
+          <nav className="header-links" aria-label="Primary">
             <a
               href="/carne-seca"
               className={`nav-link nav-link-line${isPouchLine ? ' is-active' : ''}`}
@@ -880,6 +1166,44 @@ export default function App() {
             >
               Shop
             </a>
+          </nav>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="icon-btn account-trigger-desktop"
+              aria-label={user ? `Account (${user.name})` : 'Sign in & Orders'}
+              title={user ? `${user.name} · Orders` : 'Sign in & Orders'}
+              onClick={() => openMenuTo(user ? 'orders' : 'signin')}
+            >
+              {user ? (
+                <span className="account-initial">
+                  {user.name.charAt(0).toUpperCase()}
+                </span>
+              ) : (
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="12"
+                    cy="8"
+                    r="4"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M4.5 20C5.7 16.6 8.5 14.5 12 14.5C15.5 14.5 18.3 16.6 19.5 20"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </button>
             <button
               type="button"
               className="icon-btn theme-toggle"
@@ -957,7 +1281,7 @@ export default function App() {
                 {totalQty}
               </span>
             </button>
-          </nav>
+          </div>
         </div>
       </header>
 
@@ -1107,7 +1431,12 @@ export default function App() {
 
         {/* SECTION 2: Pinned 4-Stage Dedicated Showcase with Live Price + Quick Add */}
         <section id="showcase" ref={showcaseRef} className="showcase-pin">
-          <div className="showcase-viewport" id="showcase-viewport">
+          <div
+            className="showcase-viewport"
+            id="showcase-viewport"
+            onTouchStart={handleShowcaseTouchStart}
+            onTouchEnd={handleShowcaseTouchEnd}
+          >
             <div className="showcase-frames" id="showcase-frames">
               {activeShowcaseStages.map((stage, i) => (
                 <figure
@@ -1115,13 +1444,14 @@ export default function App() {
                   ref={(el: HTMLElement | null) => {
                     frameRefs.current[i] = el;
                   }}
-                  className={`showcase-frame${i === 0 ? ' is-active' : ''}`}
+                  className={`showcase-frame${i === 0 ? ' is-first' : ''}${activeStage === i ? ' is-active' : ''}`}
                   style={{ background: stage.bg }}
                   data-index={i}
                 >
                   <img
                     src={stage.src}
                     alt={stage.alt}
+                    referrerPolicy="no-referrer"
                     className={`showcase-img${stage.isWide ? ' is-wide' : ''}`}
                   />
                 </figure>
@@ -1199,6 +1529,101 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {/* Hosted Commercial Film exclusively inside Kool-Aid Jars view */}
+        {!isPouchLine && (
+          <section id="jar-film" className="jar-video-section">
+            <div className="container">
+              <div className="jar-video-header">
+                <span className="catalog-eyebrow">Studio Commercial</span>
+                <h2 className="section-title">Pure Cherry Flavor Experience.</h2>
+                <p className="section-sub">
+                  An explosion of ice-cold orchard cherry freshness sealed inside every Antojos Locos Kool-Aid jar.
+                </p>
+              </div>
+
+              <div className="jar-video-card">
+                <div className="jar-video-stage">
+                  <video
+                    ref={jarVideoRef}
+                    src={JAR_VIDEO_SRC}
+                    autoPlay
+                    muted={videoMuted}
+                    loop
+                    playsInline
+                    preload="metadata"
+                    className="jar-video-el"
+                    onClick={toggleVideoPlay}
+                  />
+                  <div className="jar-video-controls">
+                    <button
+                      type="button"
+                      className="video-ctrl-btn"
+                      aria-label={videoPaused ? 'Play video' : 'Pause video'}
+                      onClick={toggleVideoPlay}
+                    >
+                      {videoPaused ? (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+                        </svg>
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <rect x="6" y="4" width="4" height="16" rx="1.2" />
+                          <rect x="14" y="4" width="4" height="16" rx="1.2" />
+                        </svg>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="video-ctrl-btn video-ctrl-sound"
+                      aria-label={videoMuted ? 'Unmute video sound' : 'Mute video sound'}
+                      onClick={toggleVideoMute}
+                    >
+                      {videoMuted ? (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                          <line x1="22" y1="9" x2="16" y2="15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                          <line x1="16" y1="9" x2="22" y2="15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                          <path d="M15.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                          <path d="M18.8 5.5a9 9 0 0 1 0 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      )}
+                      <span>{videoMuted ? 'Sound Off' : 'Sound On'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="jar-video-bar">
+                  <div className="jar-video-meta">
+                    <span className="jar-video-product">Kool-Aid Cherry Jar</span>
+                    <span className="jar-video-sep" aria-hidden="true">·</span>
+                    <span className="jar-video-detail">Ice-cold wide-mouth jar · $5</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      pushItemToBag({
+                        line: 'kool-aid',
+                        flavorId: 'cherry',
+                        flavorName: 'Cherry',
+                        pack: 'Single Jar',
+                        price: 5,
+                        thumb: JAR_META.cherry.src,
+                      })
+                    }
+                  >
+                    Add Cherry Jar — $5
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* SECTION 3: Dedicated Flavor Comparison Slider */}
         <section id="thermal" className="thermal-section">
@@ -1973,18 +2398,39 @@ export default function App() {
 
         <div className="drawer-body" id="drawer-body">
           <div className="drawer-empty" id="drawer-empty" hidden={bag.length > 0}>
-            <p>Your bag is empty.</p>
-            <a
-              href="/shop"
-              className="btn btn-primary btn-sm"
-              id="drawer-empty-cta"
-              onClick={(e) => {
-                setDrawerOpen(false);
-                navigateTo(e, '/shop', 'order');
-              }}
-            >
-              Shop Now
-            </a>
+            {lastOrderId ? (
+              <div className="order-confirm-box">
+                <p className="order-confirm-title">Order #{lastOrderId} Confirmed</p>
+                <p className="order-confirm-sub">
+                  Your order is now preparing fresh in Hollister, California.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    openMenuTo('orders');
+                  }}
+                >
+                  Track Your Order
+                </button>
+              </div>
+            ) : (
+              <>
+                <p>Your bag is empty.</p>
+                <a
+                  href="/shop"
+                  className="btn btn-primary btn-sm"
+                  id="drawer-empty-cta"
+                  onClick={(e) => {
+                    setDrawerOpen(false);
+                    navigateTo(e, '/shop', 'order');
+                  }}
+                >
+                  Shop Now
+                </a>
+              </>
+            )}
           </div>
 
           <div className="drawer-items" id="drawer-items" hidden={bag.length === 0}>
@@ -1996,6 +2442,7 @@ export default function App() {
                 <img
                   src={item.thumb}
                   alt={item.flavorName}
+                  referrerPolicy="no-referrer"
                   className="bag-item-thumb"
                 />
                 <div className="bag-item-info">
@@ -2048,6 +2495,433 @@ export default function App() {
           >
             {checkedOut ? 'Order Confirmed' : 'Place Order'}
           </button>
+        </div>
+      </aside>
+
+      {/* Amazon-Style Left Slide-Out Navigation, Account & Order Tracking Drawer */}
+      <div
+        className="drawer-backdrop"
+        id="nav-drawer-backdrop"
+        hidden={!menuOpen}
+        onClick={() => setMenuOpen(false)}
+      />
+      <aside
+        className="nav-drawer"
+        id="nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Store menu and account"
+        hidden={!menuOpen}
+      >
+        <div className="nav-drawer-banner">
+          <button
+            type="button"
+            className="nav-account-trigger"
+            onClick={() => setMenuView('signin')}
+          >
+            <span className="nav-avatar" aria-hidden="true">
+              {user ? (
+                user.name.charAt(0).toUpperCase()
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="2" />
+                  <path
+                    d="M4.5 20C5.7 16.6 8.5 14.5 12 14.5C15.5 14.5 18.3 16.6 19.5 20"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </span>
+            <span className="nav-account-copy">
+              <span className="nav-account-greeting">
+                {user ? `Hello, ${user.name}` : 'Hello, Sign in'}
+              </span>
+              <span className="nav-account-sub">
+                {user ? user.contact : 'Track orders & manage bag'}
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-close-btn"
+            aria-label="Close menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <svg width="18" height="18" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+              <line x1="200" y1="56" x2="56" y2="200" stroke="currentColor" strokeWidth="22" strokeLinecap="round" />
+              <line x1="200" y1="200" x2="56" y2="56" stroke="currentColor" strokeWidth="22" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="nav-drawer-body">
+          {menuView === 'main' && (
+            <>
+              <div className="nav-section">
+                <div className="nav-section-title">Your Account</div>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={() => setMenuView('signin')}
+                >
+                  <span className="nav-row-label">
+                    {user ? 'Account & Profile' : 'Sign In'}
+                  </span>
+                  <span className="nav-row-meta">
+                    {user ? 'Signed in' : 'Connect'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={() => setMenuView('orders')}
+                >
+                  <span className="nav-row-label">Your Orders &amp; Tracking</span>
+                  <span className="nav-row-meta">
+                    {orders.length > 0 ? `${orders.length} order${orders.length > 1 ? 's' : ''}` : 'View status'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDrawerOpen(true);
+                  }}
+                >
+                  <span className="nav-row-label">Your Bag</span>
+                  <span className="nav-row-meta">
+                    {totalQty > 0 ? `${totalQty} · $${totalPrice}` : 'Empty'}
+                  </span>
+                </button>
+              </div>
+
+              <div className="nav-section">
+                <div className="nav-section-title">Shop by Product</div>
+
+                <button
+                  type="button"
+                  className={`nav-row nav-row-dept${isPouchLine ? ' is-current' : ''}`}
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/carne-seca', 'hero', 'carne-seca');
+                  }}
+                >
+                  <span className="nav-row-label">Carne Seca Pouches</span>
+                  <span className="nav-row-chevron" aria-hidden="true">›</span>
+                </button>
+                <div className="nav-sublist">
+                  {POUCH_CATALOG.map((product) => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      className="nav-subrow"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        selectCatalogCard(product);
+                      }}
+                    >
+                      <span>{product.name}</span>
+                      <span className="nav-subprice">${product.price}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className={`nav-row nav-row-dept${!isPouchLine ? ' is-current' : ''}`}
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/kool-aid', 'hero', 'kool-aid');
+                  }}
+                >
+                  <span className="nav-row-label">Kool-Aid Pineapples Jars</span>
+                  <span className="nav-row-chevron" aria-hidden="true">›</span>
+                </button>
+                <div className="nav-sublist">
+                  {JAR_CATALOG.map((product) => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      className="nav-subrow"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        selectCatalogCard(product);
+                      }}
+                    >
+                      <span>{product.name}</span>
+                      <span className="nav-subprice">${product.price}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="nav-subrow"
+                    onClick={(e) => {
+                      setMenuOpen(false);
+                      navigateTo(e, '/kool-aid', 'jar-film', 'kool-aid');
+                      window.setTimeout(() => scrollToSectionId('jar-film'), 120);
+                    }}
+                  >
+                    <span>Watch Cherry Jar Film</span>
+                    <span className="nav-subprice">Video</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="nav-section">
+                <div className="nav-section-title">Explore Store</div>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/showcase', 'showcase');
+                  }}
+                >
+                  <span className="nav-row-label">Flavor Showcase</span>
+                  <span className="nav-row-chevron" aria-hidden="true">›</span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/collection', 'craft');
+                  }}
+                >
+                  <span className="nav-row-label">Craft &amp; Collection</span>
+                  <span className="nav-row-chevron" aria-hidden="true">›</span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/shop', 'order');
+                  }}
+                >
+                  <span className="nav-row-label">Custom Order Builder</span>
+                  <span className="nav-row-chevron" aria-hidden="true">›</span>
+                </button>
+              </div>
+
+              <div className="nav-section">
+                <div className="nav-section-title">Store &amp; Settings</div>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Hollister%2C+CA"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nav-row"
+                >
+                  <span className="nav-row-label">Hollister, California</span>
+                  <span className="nav-row-meta">Map</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/antojoslocos._/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nav-row"
+                >
+                  <span className="nav-row-label">Instagram @antojoslocos._</span>
+                  <span className="nav-row-meta">Open</span>
+                </a>
+                <button
+                  type="button"
+                  className="nav-row"
+                  onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                >
+                  <span className="nav-row-label">Appearance</span>
+                  <span className="nav-row-meta">
+                    {theme === 'light' ? 'Light' : 'Dark'}
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {menuView === 'signin' && (
+            <div className="nav-subview">
+              <button
+                type="button"
+                className="nav-back-btn"
+                onClick={() => setMenuView('main')}
+              >
+                <span aria-hidden="true">←</span>
+                <span>Main Menu</span>
+              </button>
+
+              {user ? (
+                <div className="account-card">
+                  <h3 className="nav-subview-title">{user.name}</h3>
+                  <p className="nav-subview-desc">{user.contact}</p>
+                  <p className="nav-subview-meta">
+                    Member since {user.signedInAt} · {orders.length} order{orders.length === 1 ? '' : 's'}
+                  </p>
+                  <div className="account-card-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-full"
+                      onClick={() => setMenuView('orders')}
+                    >
+                      View Your Orders
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-full"
+                      onClick={handleSignOut}
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form className="signin-form" onSubmit={handleSignInSubmit}>
+                  <h3 className="nav-subview-title">Sign in</h3>
+                  <p className="nav-subview-desc">
+                    Sign in to track your Carne Seca and Kool-Aid orders and keep your bag saved.
+                  </p>
+
+                  <label className="signin-field">
+                    <span>Full Name</span>
+                    <input
+                      type="text"
+                      value={signInName}
+                      onChange={(e) => setSignInName(e.target.value)}
+                      placeholder="Your name"
+                      autoComplete="name"
+                    />
+                  </label>
+
+                  <label className="signin-field">
+                    <span>Email or Phone</span>
+                    <input
+                      type="text"
+                      value={signInContact}
+                      onChange={(e) => setSignInContact(e.target.value)}
+                      placeholder="you@example.com or (209) ..."
+                      autoComplete="email"
+                    />
+                  </label>
+
+                  {signInError && <p className="signin-error">{signInError}</p>}
+
+                  <button type="submit" className="btn btn-primary btn-full">
+                    Continue
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {menuView === 'orders' && (
+            <div className="nav-subview">
+              <button
+                type="button"
+                className="nav-back-btn"
+                onClick={() => setMenuView('main')}
+              >
+                <span aria-hidden="true">←</span>
+                <span>Main Menu</span>
+              </button>
+
+              <div className="orders-head">
+                <h3 className="nav-subview-title">Your Orders</h3>
+                <p className="nav-subview-desc">
+                  Live preparation status for every Antojos Locos order.
+                </p>
+              </div>
+
+              {orders.length === 0 ? (
+                <div className="orders-empty">
+                  <p>No orders placed yet.</p>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={(e) => {
+                      setMenuOpen(false);
+                      navigateTo(e, '/shop', 'order');
+                    }}
+                  >
+                    Start Shopping
+                  </button>
+                </div>
+              ) : (
+                <div className="orders-list">
+                  {orders.map((order) => (
+                    <article key={order.id} className="order-track-card">
+                      <div className="order-track-top">
+                        <div>
+                          <div className="order-track-id">Order #{order.id}</div>
+                          <div className="order-track-date">
+                            {order.createdAt} · {order.customerName}
+                          </div>
+                        </div>
+                        <div className="order-track-total">${order.total}</div>
+                      </div>
+
+                      <div className="order-progress">
+                        <div className="order-progress-label">
+                          {ORDER_STEPS[order.stepIndex] ?? ORDER_STEPS[1]}
+                        </div>
+                        <div className="order-progress-eta">{order.eta}</div>
+                        <div className="order-steps-bar" aria-label="Order progress">
+                          {ORDER_STEPS.map((step, stepIdx) => (
+                            <div
+                              key={step}
+                              className={`order-step-seg${
+                                stepIdx <= order.stepIndex ? ' is-done' : ''
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <div className="order-steps-labels">
+                          <span>Received</span>
+                          <span>Preparing</span>
+                          <span>Ready</span>
+                          <span>Done</span>
+                        </div>
+                      </div>
+
+                      <div className="order-track-items">
+                        {order.items.map((item) => (
+                          <div
+                            key={`${order.id}-${item.line}-${item.flavorId}-${item.pack}`}
+                            className="order-track-item"
+                          >
+                            <img
+                              src={item.thumb}
+                              alt={item.flavorName}
+                              referrerPolicy="no-referrer"
+                              className="order-track-thumb"
+                            />
+                            <div className="order-track-item-info">
+                              <span className="order-track-item-name">
+                                {item.qty}× {item.flavorName}
+                              </span>
+                              <span className="order-track-item-pack">
+                                {item.pack} · ${item.price * item.qty}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="product-card-btn"
+                        onClick={() => reorderItems(order)}
+                      >
+                        Buy Again
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </aside>
     </>
