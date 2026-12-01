@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { initHeroCanvas } from './webgl/heroCanvas';
 import { initSpecsCanvas } from './webgl/specsCanvas';
+import { LevelUpBuiltBy } from './LevelUpBuiltBy';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -2337,16 +2338,8 @@ export default function App() {
           <div className="footer-inner">
             <span>© 2026 Antojos Locos. All rights reserved.</span>
             <span>
-              Hollister, California ·{' '}
-              <a
-                href="https://levelup-ecosystem.com/?ref=site"
-                target="_blank"
-                rel="noopener"
-                style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px' }}
-              >
-                <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'inline', verticalAlign: '-1px', marginRight: '5px' }}><path fill="currentColor" d="M12 2l2.9 6.9L22 12l-7.1 3.1L12 22l-2.9-6.9L2 12l7.1-3.1z" /></svg>
-                Made with LevelUp
-              </a>
+              Hollister, California
+              {' '}<LevelUpBuiltBy source="antojoslocos.levelup-ecosystem.com" />
             </span>
           </div>
         </div>
