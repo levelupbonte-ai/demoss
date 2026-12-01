@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { initHeroCanvas } from './webgl/heroCanvas';
-import { initSpecsCanvas } from './webgl/specsCanvas';
 import { LevelUpBuiltBy } from './LevelUpBuiltBy';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -11,8 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
 type ProductLine = 'carne-seca' | 'kool-aid';
 type PouchFlavorId = 'spicy-red' | 'classic' | 'verde';
 type JarFlavorId = 'cherry' | 'orange' | 'grape' | 'blue-raspberry';
-type PouchPackLabel = 'Single Pouch' | 'Duo Pack' | 'Party 4-Pack';
-type JarPackLabel = 'Single Jar' | '3-Jar Pack' | '6-Flavor Box';
+type PouchPackLabel = 'Single Pouch' | 'Duo Pack' | 'Party 4 Pack';
+type JarPackLabel = 'Single Jar' | '3 Jar Pack' | '6 Flavor Box';
 
 interface BagItem {
   line: ProductLine;
@@ -80,6 +79,8 @@ const JAR_COLLECTION_IMG =
   '/assets/aistudio/Kool-Aid_Flavor_Jar_Collection-1_e18d3206.png';
 const JAR_VIDEO_SRC =
   '/assets/aistudio/gemini_generated_video_599ec359_ab11dd26.mp4';
+const POUCH_VIDEO_SRC =
+  '/assets/aistudio/gemini_generated_video_e2b55028_e7356d6d.mp4';
 
 function readStoredJson<T>(key: string, fallback: T): T {
   try {
@@ -117,7 +118,7 @@ const POUCH_META: Record<
     dot: '#D62822',
     src: '/assets/aistudio/carne-seca-spicy-red.png?v=2',
     alt: 'Antojos Locos Spicy Red Chile Carne Seca pouch',
-    heat: 'Bold red-chile heat',
+    heat: 'Bold red chile heat',
   },
   classic: {
     name: 'Classic Dark',
@@ -183,7 +184,7 @@ const POUCH_PACKS: {
 }[] = [
   { pack: 'Single Pouch', price: 14, scale: 0.94 },
   { pack: 'Duo Pack', price: 26, scale: 1.0, isDuo: true },
-  { pack: 'Party 4-Pack', price: 48, scale: 1.05 },
+  { pack: 'Party 4 Pack', price: 48, scale: 1.05 },
 ];
 
 const JAR_PACKS: {
@@ -193,8 +194,8 @@ const JAR_PACKS: {
   isCollection?: boolean;
 }[] = [
   { pack: 'Single Jar', price: 5, scale: 0.94 },
-  { pack: '3-Jar Pack', price: 13, scale: 1.0 },
-  { pack: '6-Flavor Box', price: 24, scale: 1.04, isCollection: true },
+  { pack: '3 Jar Pack', price: 13, scale: 1.0 },
+  { pack: '6 Flavor Box', price: 24, scale: 1.04, isCollection: true },
 ];
 
 const POUCH_SHOWCASE: ShowcaseStage[] = [
@@ -202,7 +203,7 @@ const POUCH_SHOWCASE: ShowcaseStage[] = [
     src: POUCH_META['spicy-red'].src,
     alt: POUCH_META['spicy-red'].alt,
     title: 'Spicy Red Carne Seca',
-    sub: 'Signature fiery red-chile beef jerky handcrafted in small batches',
+    sub: 'Signature fiery red chile beef jerky handcrafted in small batches',
     bg: 'radial-gradient(circle at 54% 40%, #c9201c 0%, #630c0b 54%, #1c0405 100%)',
     isWide: false,
     item: {
@@ -218,7 +219,7 @@ const POUCH_SHOWCASE: ShowcaseStage[] = [
     src: POUCH_META.classic.src,
     alt: POUCH_META.classic.alt,
     title: 'Classic Dark',
-    sub: 'Deep smoky seasoning and slow-dried crunch in every strip',
+    sub: 'Deep smoky seasoning and slow dried crunch in every strip',
     bg: 'radial-gradient(circle at 54% 40%, #7d251b 0%, #3d110d 54%, #160606 100%)',
     isWide: false,
     item: {
@@ -234,7 +235,7 @@ const POUCH_SHOWCASE: ShowcaseStage[] = [
     src: POUCH_META.verde.src,
     alt: POUCH_META.verde.alt,
     title: 'Chile Verde',
-    sub: 'Tangy jalapeño-lime crust sealed fresh in matte pouches',
+    sub: 'Tangy jalapeño lime crust sealed fresh in matte pouches',
     bg: 'radial-gradient(circle at 54% 40%, #24a840 0%, #0e521e 54%, #051c0a 100%)',
     isWide: false,
     item: {
@@ -269,7 +270,7 @@ const JAR_SHOWCASE: ShowcaseStage[] = [
     src: JAR_META.cherry.src,
     alt: JAR_META.cherry.alt,
     title: 'Cherry Classic',
-    sub: 'Sweet, juicy, ice-cold orchard cherry crafted to crave',
+    sub: 'Sweet, juicy, ice cold orchard cherry crafted to crave',
     bg: 'radial-gradient(circle at 54% 40%, #d41c2c 0%, #6d0b16 54%, #1e0408 100%)',
     isWide: false,
     item: {
@@ -316,7 +317,7 @@ const JAR_SHOWCASE: ShowcaseStage[] = [
   {
     src: JAR_COLLECTION_IMG,
     alt: 'Six-flavor Kool-Aid Pineapples jar collection',
-    title: 'Six-Flavor Box',
+    title: 'Six Flavor Box',
     sub: 'Cherry, Grape, Blue Raspberry, Orange, Strawberry Lemonade & Lemonade',
     bg: 'radial-gradient(circle at 50% 42%, #2a2833 0%, #14131a 60%, #0a0a0e 100%)',
     isWide: true,
@@ -324,7 +325,7 @@ const JAR_SHOWCASE: ShowcaseStage[] = [
       line: 'kool-aid',
       flavorId: 'cherry',
       flavorName: 'All 6 Flavors',
-      pack: '6-Flavor Box',
+      pack: '6 Flavor Box',
       price: 24,
       thumb: JAR_COLLECTION_IMG,
     },
@@ -337,7 +338,7 @@ const POUCH_CATALOG: CatalogProduct[] = [
     line: 'carne-seca',
     flavorId: 'spicy-red',
     name: 'Spicy Red Pouch',
-    note: 'Bold red-chile heat',
+    note: 'Bold red chile heat',
     pack: 'Single Pouch',
     price: 14,
     thumb: POUCH_META['spicy-red'].src,
@@ -433,7 +434,7 @@ export default function App() {
   const [pouchFlavor, setPouchFlavor] = useState<PouchFlavorId>('spicy-red');
   const [pouchPack, setPouchPack] = useState<PouchPackLabel>('Single Pouch');
   const [jarFlavor, setJarFlavor] = useState<JarFlavorId>('cherry');
-  const [jarPack, setJarPack] = useState<JarPackLabel>('3-Jar Pack');
+  const [jarPack, setJarPack] = useState<JarPackLabel>('3 Jar Pack');
 
   const [activeStage, setActiveStage] = useState<number>(0);
   const [captionBlur, setCaptionBlur] = useState<boolean>(false);
@@ -459,10 +460,8 @@ export default function App() {
   const [signInError, setSignInError] = useState<string>('');
 
   const [videoMuted, setVideoMuted] = useState<boolean>(true);
-  const [videoPaused, setVideoPaused] = useState<boolean>(false);
 
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const specsCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
   const tiltWrapRef = useRef<HTMLDivElement | null>(null);
   const shadowRef = useRef<HTMLDivElement | null>(null);
@@ -534,7 +533,6 @@ export default function App() {
     ).matches;
 
     const cleanupHeroGl = initHeroCanvas(heroCanvasRef.current);
-    const cleanupSpecsGl = initSpecsCanvas(specsCanvasRef.current);
 
     let lenis: InstanceType<typeof Lenis> | null = null;
     let lenisTicker: ((time: number) => void) | null = null;
@@ -703,7 +701,6 @@ export default function App() {
         checkoutTimerRef.current = null;
       }
       cleanupHeroGl();
-      cleanupSpecsGl();
       mm.revert();
       if (tiltTicker) gsap.ticker.remove(tiltTicker);
       if (lenisTicker) gsap.ticker.remove(lenisTicker);
@@ -984,18 +981,6 @@ export default function App() {
     setMenuView('main');
   };
 
-  const toggleVideoPlay = () => {
-    const video = jarVideoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      void video.play();
-      setVideoPaused(false);
-    } else {
-      video.pause();
-      setVideoPaused(true);
-    }
-  };
-
   const toggleVideoMute = () => {
     const video = jarVideoRef.current;
     const nextMuted = !videoMuted;
@@ -1004,7 +989,6 @@ export default function App() {
       video.muted = nextMuted;
       if (video.paused) {
         void video.play();
-        setVideoPaused(false);
       }
     }
   };
@@ -1077,7 +1061,7 @@ export default function App() {
           <div className="header-left">
             <button
               type="button"
-              className="icon-btn menu-trigger-btn"
+              className="menu-trigger-btn"
               id="menu-trigger"
               aria-label="Open menu"
               aria-expanded={menuOpen}
@@ -1256,27 +1240,21 @@ export default function App() {
               onClick={() => setDrawerOpen(true)}
             >
               <svg
-                width="19"
-                height="19"
-                viewBox="0 0 256 256"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
               >
-                <rect
-                  x="32"
-                  y="72"
-                  width="192"
-                  height="144"
-                  rx="16"
-                  stroke="currentColor"
-                  strokeWidth="18"
-                />
                 <path
-                  d="M88 72V64a40 40 0 0 1 80 0v8"
+                  d="M2.5 4h2.4l2.1 10.2a1.6 1.6 0 0 0 1.57 1.3h8.86a1.6 1.6 0 0 0 1.56-1.25L20.5 7.5H6"
                   stroke="currentColor"
-                  strokeWidth="18"
+                  strokeWidth="1.9"
                   strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
+                <circle cx="9.25" cy="19.5" r="1.4" fill="currentColor" />
+                <circle cx="17.25" cy="19.5" r="1.4" fill="currentColor" />
               </svg>
               <span className="bag-count" id="bag-count">
                 {totalQty}
@@ -1305,7 +1283,7 @@ export default function App() {
               </h1>
               <p className="hero-sub">
                 {isPouchLine
-                  ? 'Small-batch spiced beef jerky sealed fresh in Hollister, California — fiery Spicy Red, smoky Classic Dark, and zesty Chile Verde.'
+                  ? 'Small batch spiced beef jerky sealed fresh in Hollister, California. Fiery Spicy Red, smoky Classic Dark, and zesty Chile Verde.'
                   : '9 delicious flavors of Kool-Aid Pineapples made to crave in Hollister, California. Real flavor, real good, real Kool-Aid.'}
               </p>
 
@@ -1370,60 +1348,70 @@ export default function App() {
               <div className="flask-shadow" ref={shadowRef} aria-hidden="true" />
 
               {isPouchLine ? (
-                <div
-                  className="hero-swatches"
-                  role="radiogroup"
-                  aria-label="Select Carne Seca pouch flavor"
-                >
-                  {(Object.keys(POUCH_META) as PouchFlavorId[]).map((key) => {
-                    const meta = POUCH_META[key];
-                    const isActive = pouchFlavor === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        role="radio"
-                        className={`swatch-btn${isActive ? ' is-active' : ''}`}
-                        aria-checked={isActive}
-                        aria-label={`${meta.name} Carne Seca`}
-                        onClick={() => setPouchFlavor(key)}
-                      >
-                        <span
-                          className="swatch-dot"
-                          style={{ background: meta.dot }}
-                        />
-                        <span className="swatch-label">{meta.name}</span>
-                      </button>
-                    );
-                  })}
+                <div className="hero-swatch-picker">
+                  <div
+                    className="hero-swatches"
+                    role="radiogroup"
+                    aria-label="Select Carne Seca pouch flavor"
+                  >
+                    {(Object.keys(POUCH_META) as PouchFlavorId[]).map((key) => {
+                      const meta = POUCH_META[key];
+                      const isActive = pouchFlavor === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="radio"
+                          className={`swatch-dot-btn${isActive ? ' is-active' : ''}`}
+                          aria-checked={isActive}
+                          aria-label={`${meta.name} Carne Seca`}
+                          title={meta.name}
+                          onClick={() => setPouchFlavor(key)}
+                        >
+                          <span
+                            className="swatch-dot"
+                            style={{ background: meta.dot }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="swatch-active-name">
+                    {POUCH_META[pouchFlavor].name}
+                  </span>
                 </div>
               ) : (
-                <div
-                  className="hero-swatches"
-                  role="radiogroup"
-                  aria-label="Select Kool-Aid jar flavor"
-                >
-                  {(Object.keys(JAR_META) as JarFlavorId[]).map((key) => {
-                    const meta = JAR_META[key];
-                    const isActive = jarFlavor === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        role="radio"
-                        className={`swatch-btn${isActive ? ' is-active' : ''}`}
-                        aria-checked={isActive}
-                        aria-label={`${meta.name} Kool-Aid Jar`}
-                        onClick={() => setJarFlavor(key)}
-                      >
-                        <span
-                          className="swatch-dot"
-                          style={{ background: meta.dot }}
-                        />
-                        <span className="swatch-label">{meta.name}</span>
-                      </button>
-                    );
-                  })}
+                <div className="hero-swatch-picker">
+                  <div
+                    className="hero-swatches"
+                    role="radiogroup"
+                    aria-label="Select Kool-Aid jar flavor"
+                  >
+                    {(Object.keys(JAR_META) as JarFlavorId[]).map((key) => {
+                      const meta = JAR_META[key];
+                      const isActive = jarFlavor === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="radio"
+                          className={`swatch-dot-btn${isActive ? ' is-active' : ''}`}
+                          aria-checked={isActive}
+                          aria-label={`${meta.name} Kool-Aid Jar`}
+                          title={meta.name}
+                          onClick={() => setJarFlavor(key)}
+                        >
+                          <span
+                            className="swatch-dot"
+                            style={{ background: meta.dot }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="swatch-active-name">
+                    {JAR_META[jarFlavor].name}
+                  </span>
                 </div>
               )}
             </div>
@@ -1479,33 +1467,25 @@ export default function App() {
                   </span>
                   <button
                     type="button"
-                    className="showcase-add-btn"
+                    className="add-chip-btn add-chip-light"
+                    aria-label={`Add ${currentStage.title} to bag`}
                     onClick={() => pushItemToBag(currentStage.item)}
                   >
                     <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 256 256"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
                       fill="none"
                       aria-hidden="true"
                     >
-                      <rect
-                        x="32"
-                        y="72"
-                        width="192"
-                        height="144"
-                        rx="16"
-                        stroke="currentColor"
-                        strokeWidth="22"
-                      />
                       <path
-                        d="M88 72V64a40 40 0 0 1 80 0v8"
+                        d="M12 5v14M5 12h14"
                         stroke="currentColor"
-                        strokeWidth="22"
+                        strokeWidth="2.2"
                         strokeLinecap="round"
                       />
                     </svg>
-                    <span>Add to Bag</span>
+                    <span>Add</span>
                   </button>
                 </div>
 
@@ -1531,100 +1511,170 @@ export default function App() {
           </div>
         </section>
 
-        {/* Hosted Commercial Film exclusively inside Kool-Aid Jars view */}
-        {!isPouchLine && (
-          <section id="jar-film" className="jar-video-section">
-            <div className="container">
-              <div className="jar-video-header">
-                <span className="catalog-eyebrow">Studio Commercial</span>
-                <h2 className="section-title">Pure Cherry Flavor Experience.</h2>
-                <p className="section-sub">
-                  An explosion of ice-cold orchard cherry freshness sealed inside every Antojos Locos Kool-Aid jar.
-                </p>
+        {/* Hosted Commercial Film for Active Product Line */}
+        <section id="product-film" className="jar-video-section">
+          <div className="container">
+            <div className="jar-video-header">
+              <span className="catalog-eyebrow">Studio Commercial</span>
+              <h2 className="section-title">
+                {isPouchLine
+                  ? 'Fiery Carne Seca Craft.'
+                  : 'Pure Cherry Flavor Experience.'}
+              </h2>
+              <p className="section-sub">
+                {isPouchLine
+                  ? 'Small batch red chile beef jerky sealed fresh in every Antojos Locos pouch.'
+                  : 'An explosion of ice cold orchard cherry freshness sealed inside every Antojos Locos Kool-Aid jar.'}
+              </p>
+            </div>
+
+            <div className="jar-video-card">
+              <div className="jar-video-stage">
+                <video
+                  key={isPouchLine ? 'pouch-film' : 'jar-film'}
+                  ref={jarVideoRef}
+                  src={isPouchLine ? POUCH_VIDEO_SRC : JAR_VIDEO_SRC}
+                  autoPlay
+                  muted={videoMuted}
+                  loop
+                  playsInline
+                  preload="metadata"
+                  className="jar-video-el"
+                />
               </div>
 
-              <div className="jar-video-card">
-                <div className="jar-video-stage">
-                  <video
-                    ref={jarVideoRef}
-                    src={JAR_VIDEO_SRC}
-                    autoPlay
-                    muted={videoMuted}
-                    loop
-                    playsInline
-                    preload="metadata"
-                    className="jar-video-el"
-                    onClick={toggleVideoPlay}
-                  />
-                  <div className="jar-video-controls">
-                    <button
-                      type="button"
-                      className="video-ctrl-btn"
-                      aria-label={videoPaused ? 'Play video' : 'Pause video'}
-                      onClick={toggleVideoPlay}
-                    >
-                      {videoPaused ? (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
-                        </svg>
-                      ) : (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <rect x="6" y="4" width="4" height="16" rx="1.2" />
-                          <rect x="14" y="4" width="4" height="16" rx="1.2" />
-                        </svg>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="video-ctrl-btn video-ctrl-sound"
-                      aria-label={videoMuted ? 'Unmute video sound' : 'Mute video sound'}
-                      onClick={toggleVideoMute}
-                    >
-                      {videoMuted ? (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                          <line x1="22" y1="9" x2="16" y2="15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                          <line x1="16" y1="9" x2="22" y2="15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                      ) : (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                          <path d="M15.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                          <path d="M18.8 5.5a9 9 0 0 1 0 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                      )}
-                      <span>{videoMuted ? 'Sound Off' : 'Sound On'}</span>
-                    </button>
-                  </div>
+              <div className="jar-video-bar">
+                <div className="jar-video-meta">
+                  <span className="jar-video-product">
+                    {isPouchLine ? 'Spicy Red Pouch' : 'Cherry Jar'}
+                  </span>
+                  <span className="jar-video-price">
+                    {isPouchLine ? '$14' : '$5'}
+                  </span>
                 </div>
 
-                <div className="jar-video-bar">
-                  <div className="jar-video-meta">
-                    <span className="jar-video-product">Kool-Aid Cherry Jar</span>
-                    <span className="jar-video-sep" aria-hidden="true">·</span>
-                    <span className="jar-video-detail">Ice-cold wide-mouth jar · $5</span>
-                  </div>
+                <div className="video-bar-actions">
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
+                    className="bare-icon-btn"
+                    aria-label={videoMuted ? 'Turn sound on' : 'Mute sound'}
+                    title={videoMuted ? 'Turn sound on' : 'Mute sound'}
+                    onClick={toggleVideoMute}
+                  >
+                    {videoMuted ? (
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M11 5 6 9H2v6h4l5 4V5Z"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
+                        <line
+                          x1="22"
+                          y1="9"
+                          x2="16"
+                          y2="15"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        <line
+                          x1="16"
+                          y1="9"
+                          x2="22"
+                          y2="15"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M11 5 6 9H2v6h4l5 4V5Z"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M15.5 8.5a5 5 0 0 1 0 7"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M18.8 5.5a9 9 0 0 1 0 13"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="add-chip-btn"
+                    aria-label={
+                      isPouchLine
+                        ? 'Add Spicy Red Pouch to bag'
+                        : 'Add Cherry Jar to bag'
+                    }
                     onClick={() =>
-                      pushItemToBag({
-                        line: 'kool-aid',
-                        flavorId: 'cherry',
-                        flavorName: 'Cherry',
-                        pack: 'Single Jar',
-                        price: 5,
-                        thumb: JAR_META.cherry.src,
-                      })
+                      pushItemToBag(
+                        isPouchLine
+                          ? {
+                              line: 'carne-seca',
+                              flavorId: 'spicy-red',
+                              flavorName: 'Spicy Red',
+                              pack: 'Single Pouch',
+                              price: 14,
+                              thumb: POUCH_META['spicy-red'].src,
+                            }
+                          : {
+                              line: 'kool-aid',
+                              flavorId: 'cherry',
+                              flavorName: 'Cherry',
+                              pack: 'Single Jar',
+                              price: 5,
+                              thumb: JAR_META.cherry.src,
+                            }
+                      )
                     }
                   >
-                    Add Cherry Jar — $5
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 5v14M5 12h14"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span>Add</span>
                   </button>
                 </div>
               </div>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
         {/* SECTION 3: Dedicated Flavor Comparison Slider */}
         <section id="thermal" className="thermal-section">
@@ -1747,8 +1797,8 @@ export default function App() {
               </h2>
               <p className="section-sub">
                 {isPouchLine
-                  ? 'Slide to compare our two boldest Carne Seca recipes — tangy jalapeño-lime Verde and signature Spicy Red chile, sealed fresh in every pouch.'
-                  : 'Slide between ice-cold Blue Raspberry and sunlit Orange Kool-Aid Pineapples — sweet, juicy, and made to crave.'}
+                  ? 'Slide to compare our two boldest Carne Seca recipes. Tangy jalapeño lime Verde and signature Spicy Red chile, sealed fresh in every pouch.'
+                  : 'Slide between ice cold Blue Raspberry and sunlit Orange Kool-Aid Pineapples. Sweet, juicy, and made to crave.'}
               </p>
 
               <div
@@ -1782,7 +1832,7 @@ export default function App() {
                     {isPouchLine ? '100%' : '9'}
                   </span>
                   <span className="metric-label">
-                    {isPouchLine ? 'Hand-seasoned beef' : 'Signature jar flavors'}
+                    {isPouchLine ? 'Hand seasoned beef' : 'Signature jar flavors'}
                   </span>
                 </div>
                 <div className="metric-item">
@@ -1798,13 +1848,13 @@ export default function App() {
           </div>
         </section>
 
-        {/* SECTION 4: Dedicated 3-Tile Editorial Bento */}
+        {/* SECTION 4: Dedicated 2-Tile Editorial Bento */}
         <section id="craft" className="bento-section">
           <div className="container">
             <div className="section-header-stack">
               <h2 className="section-title">
                 {isPouchLine
-                  ? 'Small-batch craft.'
+                  ? 'Small batch craft.'
                   : 'Made for every craving.'}
               </h2>
             </div>
@@ -1844,41 +1894,19 @@ export default function App() {
                   alt={
                     isPouchLine
                       ? POUCH_META.classic.alt
-                      : 'Six-flavor Kool-Aid Pineapples jar collection'
+                      : 'Six flavor Kool-Aid Pineapples jar collection'
                   }
                   className="bento-img"
                 />
                 <div className="bento-footer">
                   <h3 className="bento-title">
-                    {isPouchLine ? 'Classic Dark Spice' : '6-Flavor Lineup'}
+                    {isPouchLine ? 'Classic Dark Spice' : '6 Flavor Lineup'}
                   </h3>
                   <p className="bento-sub">
                     {isPouchLine
-                      ? 'Rich savory marinade slow-dried to perfection'
+                      ? 'Rich savory marinade slow dried to perfection'
                       : 'Six iconic flavors packed in one curated box'}
                   </p>
-                </div>
-              </article>
-
-              <article className="bento-tile bento-bottom reveal-tile">
-                <canvas
-                  ref={specsCanvasRef}
-                  id="specs-gl-canvas"
-                  className="specs-canvas"
-                  aria-hidden="true"
-                />
-                <div className="bento-footer bento-footer-specs">
-                  <div>
-                    <h3 className="bento-title">
-                      {isPouchLine ? 'Resealable Pouch' : 'Wide-Mouth Jar'}
-                    </h3>
-                    <p className="bento-sub">
-                      {isPouchLine
-                        ? 'Locks in bold spice & crunch'
-                        : 'Sealed cold for maximum flavor'}
-                    </p>
-                  </div>
-                  <span className="spec-origin">Hollister, California</span>
                 </div>
               </article>
             </div>
@@ -2016,14 +2044,14 @@ export default function App() {
                       <span className="spec-key">Profile</span>
                       <span className="spec-val">
                         {activeJarPackMeta.isCollection
-                          ? '6 full-size flavor jars'
+                          ? '6 full size flavor jars'
                           : JAR_META[jarFlavor].yieldLabel}
                       </span>
                     </div>
                     <div className="spec-row">
                       <span className="spec-key">Packaging</span>
                       <span className="spec-val">
-                        Sealed wide-mouth freshness jar
+                        Sealed wide mouth freshness jar
                       </span>
                     </div>
                     <div className="spec-row">
@@ -2041,7 +2069,7 @@ export default function App() {
                 onClick={addConfiguredToBag}
               >
                 <span className="btn-label" id="add-to-bag-label">
-                  Add to Bag - ${currentPrice}
+                  Add to Bag · ${currentPrice}
                 </span>
               </button>
             </div>
@@ -2222,7 +2250,7 @@ export default function App() {
                 <span className="footer-brand-name">Antojos Locos</span>
               </a>
               <p className="footer-desc">
-                Small-batch spiced Carne Seca pouches and ice-cold Kool-Aid
+                Small batch spiced Carne Seca pouches and ice cold Kool-Aid
                 Pineapples jars, handcrafted fresh in California.
               </p>
             </div>
@@ -2289,7 +2317,7 @@ export default function App() {
                 <span>Hollister, California</span>
               </a>
               <span className="footer-info-line">
-                Small-batch production · Sealed fresh
+                Small batch production · Sealed fresh
               </span>
               <span className="footer-info-line">
                 Local pickup &amp; direct online orders
@@ -2564,27 +2592,47 @@ export default function App() {
           {menuView === 'main' && (
             <>
               <div className="nav-section">
-                <div className="nav-section-title">Your Account</div>
+                <div className="nav-section-title">Shop</div>
+
                 <button
                   type="button"
-                  className="nav-row"
-                  onClick={() => setMenuView('signin')}
+                  className={`nav-row nav-row-dept${isPouchLine ? ' is-current' : ''}`}
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/carne-seca', 'hero', 'carne-seca');
+                  }}
                 >
-                  <span className="nav-row-label">
-                    {user ? 'Account & Profile' : 'Sign In'}
-                  </span>
-                  <span className="nav-row-meta">
-                    {user ? 'Signed in' : 'Connect'}
-                  </span>
+                  <span className="nav-row-label">Carne Seca Pouches</span>
+                  <svg className="nav-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </button>
+
+                <button
+                  type="button"
+                  className={`nav-row nav-row-dept${!isPouchLine ? ' is-current' : ''}`}
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    navigateTo(e, '/kool-aid', 'hero', 'kool-aid');
+                  }}
+                >
+                  <span className="nav-row-label">Kool-Aid Jars</span>
+                  <svg className="nav-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="nav-section">
+                <div className="nav-section-title">Your Account</div>
                 <button
                   type="button"
                   className="nav-row"
                   onClick={() => setMenuView('orders')}
                 >
-                  <span className="nav-row-label">Your Orders &amp; Tracking</span>
+                  <span className="nav-row-label">Your Orders</span>
                   <span className="nav-row-meta">
-                    {orders.length > 0 ? `${orders.length} order${orders.length > 1 ? 's' : ''}` : 'View status'}
+                    {orders.length > 0 ? `${orders.length}` : 'Track'}
                   </span>
                 </button>
                 <button
@@ -2601,147 +2649,6 @@ export default function App() {
                   </span>
                 </button>
               </div>
-
-              <div className="nav-section">
-                <div className="nav-section-title">Shop by Product</div>
-
-                <button
-                  type="button"
-                  className={`nav-row nav-row-dept${isPouchLine ? ' is-current' : ''}`}
-                  onClick={(e) => {
-                    setMenuOpen(false);
-                    navigateTo(e, '/carne-seca', 'hero', 'carne-seca');
-                  }}
-                >
-                  <span className="nav-row-label">Carne Seca Pouches</span>
-                  <span className="nav-row-chevron" aria-hidden="true">›</span>
-                </button>
-                <div className="nav-sublist">
-                  {POUCH_CATALOG.map((product) => (
-                    <button
-                      key={product.id}
-                      type="button"
-                      className="nav-subrow"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        selectCatalogCard(product);
-                      }}
-                    >
-                      <span>{product.name}</span>
-                      <span className="nav-subprice">${product.price}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  className={`nav-row nav-row-dept${!isPouchLine ? ' is-current' : ''}`}
-                  onClick={(e) => {
-                    setMenuOpen(false);
-                    navigateTo(e, '/kool-aid', 'hero', 'kool-aid');
-                  }}
-                >
-                  <span className="nav-row-label">Kool-Aid Pineapples Jars</span>
-                  <span className="nav-row-chevron" aria-hidden="true">›</span>
-                </button>
-                <div className="nav-sublist">
-                  {JAR_CATALOG.map((product) => (
-                    <button
-                      key={product.id}
-                      type="button"
-                      className="nav-subrow"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        selectCatalogCard(product);
-                      }}
-                    >
-                      <span>{product.name}</span>
-                      <span className="nav-subprice">${product.price}</span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="nav-subrow"
-                    onClick={(e) => {
-                      setMenuOpen(false);
-                      navigateTo(e, '/kool-aid', 'jar-film', 'kool-aid');
-                      window.setTimeout(() => scrollToSectionId('jar-film'), 120);
-                    }}
-                  >
-                    <span>Watch Cherry Jar Film</span>
-                    <span className="nav-subprice">Video</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="nav-section">
-                <div className="nav-section-title">Explore Store</div>
-                <button
-                  type="button"
-                  className="nav-row"
-                  onClick={(e) => {
-                    setMenuOpen(false);
-                    navigateTo(e, '/showcase', 'showcase');
-                  }}
-                >
-                  <span className="nav-row-label">Flavor Showcase</span>
-                  <span className="nav-row-chevron" aria-hidden="true">›</span>
-                </button>
-                <button
-                  type="button"
-                  className="nav-row"
-                  onClick={(e) => {
-                    setMenuOpen(false);
-                    navigateTo(e, '/collection', 'craft');
-                  }}
-                >
-                  <span className="nav-row-label">Craft &amp; Collection</span>
-                  <span className="nav-row-chevron" aria-hidden="true">›</span>
-                </button>
-                <button
-                  type="button"
-                  className="nav-row"
-                  onClick={(e) => {
-                    setMenuOpen(false);
-                    navigateTo(e, '/shop', 'order');
-                  }}
-                >
-                  <span className="nav-row-label">Custom Order Builder</span>
-                  <span className="nav-row-chevron" aria-hidden="true">›</span>
-                </button>
-              </div>
-
-              <div className="nav-section">
-                <div className="nav-section-title">Store &amp; Settings</div>
-                <a
-                  href="https://www.google.com/maps/search/?api=1&query=Hollister%2C+CA"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="nav-row"
-                >
-                  <span className="nav-row-label">Hollister, California</span>
-                  <span className="nav-row-meta">Map</span>
-                </a>
-                <a
-                  href="https://www.instagram.com/antojoslocos._/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="nav-row"
-                >
-                  <span className="nav-row-label">Instagram @antojoslocos._</span>
-                  <span className="nav-row-meta">Open</span>
-                </a>
-                <button
-                  type="button"
-                  className="nav-row"
-                  onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-                >
-                  <span className="nav-row-label">Appearance</span>
-                  <span className="nav-row-meta">
-                    {theme === 'light' ? 'Light' : 'Dark'}
-                  </span>
-                </button>
-              </div>
             </>
           )}
 
@@ -2752,7 +2659,9 @@ export default function App() {
                 className="nav-back-btn"
                 onClick={() => setMenuView('main')}
               >
-                <span aria-hidden="true">←</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
                 <span>Main Menu</span>
               </button>
 
@@ -2826,7 +2735,9 @@ export default function App() {
                 className="nav-back-btn"
                 onClick={() => setMenuView('main')}
               >
-                <span aria-hidden="true">←</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
                 <span>Main Menu</span>
               </button>
 
