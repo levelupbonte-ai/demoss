@@ -1560,12 +1560,13 @@ export default function App() {
             <span className="footer-copy">
               © 2026 · Hollister, CA ·{' '}
               <a
-                href="https://levelup-ecosystem.com"
+                href="https://levelup-ecosystem.com/?ref=site"
                 target="_blank"
                 rel="noopener"
                 style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px' }}
               >
-                Created by LevelUp
+                <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'inline', verticalAlign: '-1px', marginRight: '5px' }}><path fill="currentColor" d="M12 2l2.9 6.9L22 12l-7.1 3.1L12 22l-2.9-6.9L2 12l7.1-3.1z" /></svg>
+                Made with LevelUp
               </a>
             </span>
           </div>
