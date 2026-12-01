@@ -2336,10 +2336,9 @@ export default function App() {
           </div>
 
           <div className="footer-inner">
-            <span>© 2026 Antojos Locos. All rights reserved.</span>
-            <span>
-              Hollister, California
-              {' '}<LevelUpBuiltBy source="antojoslocos.levelup-ecosystem.com" />
+            <span>© 2026 Antojos Locos. All rights reserved. · Hollister, California</span>
+            <span style={{ marginLeft: 'auto', alignSelf: 'flex-end' }}>
+              <LevelUpBuiltBy source="antojoslocos.levelup-ecosystem.com" />
             </span>
           </div>
         </div>
