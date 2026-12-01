@@ -1557,7 +1557,17 @@ export default function App() {
             <span className="footer-tag">
               Carne Seca Pouches · Kool-Aid Pineapples Jars
             </span>
-            <span className="footer-copy">© 2026 · Hollister, CA</span>
+            <span className="footer-copy">
+              © 2026 · Hollister, CA ·{' '}
+              <a
+                href="https://levelup-ecosystem.com"
+                target="_blank"
+                rel="noopener"
+                style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+              >
+                Created by LevelUp
+              </a>
+            </span>
           </div>
         </div>
       </footer>
